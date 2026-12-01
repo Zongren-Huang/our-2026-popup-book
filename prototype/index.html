@@ -1,0 +1,323 @@
+<!doctype html>
+<!--
+  《2026 的我们》 grey-box test, scene 1 (May 1st: 串店 -> 网吧 -> KTV)
+  Origin: Claude. This is a throwaway test of structure and motion, NOT the final look.
+  The papercraft kit (assets/, references/) is not installed, so this file uses plain three.js
+  and follows only the laws in papercraft_SKILL.md that need no kit:
+  flat cards with thickness, hinge rotation only, matte, one warm key light, a long lens looking down.
+  All figures of people are EMPTY placeholders. George supplies the art.
+-->
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>2026 的我们 · 场景 1 测试</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #2b1f1a; overflow: hidden;
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif; }
+  canvas { display: block; }
+  .blur { position: fixed; left: 0; right: 0; pointer-events: none;
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+  .blur.top { top: 0; height: 24%;
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 100%); }
+  .blur.bottom { bottom: 0; height: 22%;
+    mask-image: linear-gradient(to top, #000 0%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 100%); }
+  #bar { position: fixed; left: 0; right: 0; bottom: 18px; display: flex; gap: 10px; justify-content: center; }
+  button { font: inherit; font-size: 15px; padding: 9px 18px; border-radius: 999px; border: 0;
+    background: #f3e7d3; color: #4a2f22; cursor: pointer; box-shadow: 0 2px 0 #b99a7a; }
+  button:active { transform: translateY(1px); box-shadow: 0 1px 0 #b99a7a; }
+  #note { position: fixed; top: 12px; left: 14px; color: #e9d6bd; font-size: 12px; opacity: .75; }
+</style>
+</head>
+<body>
+<div class="blur top"></div><div class="blur bottom"></div>
+<div id="note">灰盒测试 · 人物是空白占位，等乔治的图</div>
+<div id="bar">
+  <button id="toggle">合上这一页</button>
+  <button id="replay">重新立起来</button>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- palette (derived for this scene: a warm evening, grill smoke, neon) ----------
+const C = {
+  page: '#f1e6d2', pageDark: '#e4d5bb', ink: '#4a2f22', cream: '#f7eedd',
+  brick: '#b5533c', brickDark: '#8f3d2c', lantern: '#d8452f', gold: '#e8b44a',
+  wood: '#a9774a', woodDark: '#7d5433', teal: '#2f6f73', tealDark: '#1f4f55',
+  night: '#3a2f55', nightDark: '#2a2140', neon: '#f08fb0', screen: '#9fd6e0',
+};
+const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif';
+
+// ---------- renderer, camera, light ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2b1f1a');
+
+const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 200);
+function frame() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  const d = Math.max(27, 27 * (1.6 / camera.aspect));        // keep the spread in a narrow window
+  const pitch = THREE.MathUtils.degToRad(46);
+  camera.position.set(0, Math.sin(pitch) * d + 1, Math.cos(pitch) * d + 0.6);
+  camera.lookAt(0, 1.2, 0.2);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', frame); frame();
+
+scene.add(new THREE.HemisphereLight('#ffe9cf', '#a8643c', 0.95));   // warm fill: shadows stay amber, not grey
+const key = new THREE.DirectionalLight('#fff0d8', 2.1);
+key.position.set(-11, 13, 7);                                        // from the side, 50 deg up, a little to camera
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
+Object.assign(key.shadow.camera, { left: -13, right: 13, top: 11, bottom: -11, near: 1, far: 50 });
+scene.add(key);
+
+// ---------- helpers ----------
+function canvasTex(w, h, draw, pxPerUnit = 96) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * pxPerUnit); c.height = Math.round(h * pxPerUnit);
+  const g = c.getContext('2d');
+  g.scale(c.width / w, c.height / h);            // draw in card units, y down
+  draw(g, w, h);
+  // one quiet fibre
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < c.width * c.height / 220; i++) {
+    g.fillStyle = Math.random() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(70,40,20,.045)';
+    g.fillRect(Math.random() * c.width, Math.random() * c.height, 1 + Math.random() * 3, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+function text(g, s, x, y, size, color = C.ink, align = 'center', weight = 700) {
+  g.font = `${weight} ${size}px ${FONT}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle';
+  g.fillText(s, x, y);
+}
+// a cut layer: a shape with a short soft shadow under it and a pale lip on top (law 4)
+function layer(g, path, fill) {
+  g.save(); g.shadowColor = 'rgba(80,40,15,.35)'; g.shadowBlur = 0.06; g.shadowOffsetX = 2; g.shadowOffsetY = 3;
+  path(); g.fillStyle = fill; g.fill(); g.restore();
+  g.save(); path(); g.clip(); g.strokeStyle = 'rgba(255,245,225,.35)'; g.lineWidth = 0.035;
+  g.translate(0.012, 0.018); path(); g.stroke(); g.restore();
+}
+
+// ---------- the book: two pages and a crease ----------
+const PAGE_W = 10, PAGE_D = 11;
+const pageTex = canvasTex(PAGE_W * 2, PAGE_D, (g, w, h) => {
+  g.fillStyle = C.page; g.fillRect(0, 0, w, h);
+  // printed floor regions under the three sets
+  layer(g, () => rr(g, 0.9, 1.3, 7.2, 6.3, 0.5), '#ead9bd');            // 串店 floor
+  layer(g, () => rr(g, 9.0, 0.9, 5.2, 4.2, 0.5), '#dfe6dc');            // 网吧 floor
+  layer(g, () => rr(g, 13.2, 5.2, 6.0, 4.6, 0.5), '#e6d9e6');           // KTV floor
+  // dotted route between the three places
+  g.setLineDash([0.16, 0.2]); g.strokeStyle = C.brickDark; g.lineWidth = 0.07; g.beginPath();
+  g.moveTo(6.6, 6.6); g.bezierCurveTo(8.6, 6.4, 8.6, 3.4, 10.4, 3.6);
+  g.bezierCurveTo(13.5, 3.9, 13.2, 6.4, 15.2, 7.2); g.stroke(); g.setLineDash([]);
+  // date tab and caption placeholder
+  layer(g, () => rr(g, 0.7, 8.4, 3.0, 0.9, 0.2), C.lantern);
+  text(g, '5月1日', 2.2, 8.87, 0.52, C.cream);
+  text(g, '第一次见面', 4.0, 8.87, 0.42, C.ink, 'left');
+  text(g, '【这里放乔治自己写的一句话】', 0.8, 9.9, 0.34, '#8a6a52', 'left', 500);
+  text(g, '① 友情客串', 1.3, 1.0, 0.3, C.brickDark, 'left');
+  text(g, '② 网吧', 9.4, 0.62, 0.3, C.tealDark, 'left');
+  text(g, '③ KTV', 13.6, 4.95, 0.3, C.night, 'left');
+  // crease
+  const gr = g.createLinearGradient(w / 2 - 0.5, 0, w / 2 + 0.5, 0);
+  gr.addColorStop(0, 'rgba(90,50,25,0)'); gr.addColorStop(0.5, 'rgba(90,50,25,.22)'); gr.addColorStop(1, 'rgba(90,50,25,0)');
+  g.fillStyle = gr; g.fillRect(w / 2 - 0.5, 0, 1, h);
+}, 72);
+const book = new THREE.Mesh(
+  new THREE.BoxGeometry(PAGE_W * 2, 0.25, PAGE_D),
+  [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshLambertMaterial(i === 2 ? { map: pageTex } : { color: C.pageDark })));
+book.position.y = -0.125; book.receiveShadow = true; scene.add(book);
+const desk = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshLambertMaterial({ color: '#5a3d2e' }));
+desk.rotation.x = -Math.PI / 2; desk.position.y = -0.26; desk.receiveShadow = true; scene.add(desk);
+
+// page coords (px, pz): px 0..20 left to right, pz 0..11 back to front -> world
+const W = (px, pz) => [px - PAGE_W, pz - PAGE_D / 2];
+
+// ---------- cards on hinges ----------
+const cards = [];
+const edgeMat = new THREE.MeshLambertMaterial({ color: '#5b3a26' });     // the dark cut edge
+/** shape: 'rect' | 'arch' | 'roof' | 'round'; draw(g,w,h) paints the print in card units (y down) */
+function card({ w, h, px, pz, shape = 'rect', draw, turn = 0, t = 0.07 }) {
+  const s = new THREE.Shape(), x0 = -w / 2, x1 = w / 2;
+  if (shape === 'roof') { s.moveTo(x0, 0); s.lineTo(x0, h * 0.72); s.lineTo(0, h); s.lineTo(x1, h * 0.72); s.lineTo(x1, 0); }
+  else {
+    const r = shape === 'round' ? Math.min(w, h) / 2 : shape === 'arch' ? w * 0.28 : Math.min(w, h) * 0.08;
+    s.moveTo(x0, 0); s.lineTo(x0, h - r); s.quadraticCurveTo(x0, h, x0 + r, h);
+    s.lineTo(x1 - r, h); s.quadraticCurveTo(x1, h, x1, h - r); s.lineTo(x1, 0);
+  }
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: t, bevelEnabled: false });
+  geo.translate(0, 0, -t / 2);
+  const tex = canvasTex(w, h, draw);
+  tex.repeat.set(1 / w, 1 / h); tex.offset.set(0.5, 0);                  // extrude UVs are shape coords
+  const mesh = new THREE.Mesh(geo, [new THREE.MeshLambertMaterial({ map: tex }), edgeMat]);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  const hinge = new THREE.Group();                                       // the crease on the page
+  const [x, z] = W(px, pz);
+  hinge.position.set(x, 0.004 + cards.length * 0.0015, z);
+  hinge.rotation.y = turn;
+  const flap = new THREE.Group(); flap.add(mesh); hinge.add(flap); scene.add(hinge);
+  const c = { flap, pz, a: -Math.PI / 2, v: 0, delay: 0 };
+  flap.rotation.x = c.a; cards.push(c); return c;
+}
+
+// placeholder for a person: an empty card with a dashed cut line. No drawn figure on purpose.
+function placeholder(name, px, pz, h = 2.3) {
+  return card({ w: 1.15, h, px, pz, shape: 'arch', draw(g, w, hh) {
+    g.fillStyle = C.cream; g.fillRect(0, 0, w, hh);
+    g.setLineDash([0.1, 0.09]); g.strokeStyle = '#b08d6f'; g.lineWidth = 0.035;
+    rr(g, 0.12, 0.14, w - 0.24, hh - 0.26, 0.28); g.stroke(); g.setLineDash([]);
+    text(g, name, w / 2, hh * 0.42, 0.3, '#8a6a52');
+    text(g, '等图', w / 2, hh * 0.62, 0.2, '#b08d6f', 'center', 500);
+  } });
+}
+
+// ---- set 1: the skewer place (generic. the real shop front waits for a reference photo) ----
+card({ w: 6.6, h: 4.6, px: 4.5, pz: 2.0, shape: 'roof', draw(g, w, h) {
+  g.fillStyle = C.brick; g.fillRect(0, 0, w, h);
+  g.fillStyle = C.brickDark;                                             // brick rows
+  for (let r = 0; r < 12; r++) for (let c = 0; c < 9; c++)
+    g.fillRect(c * 0.8 + (r % 2) * 0.4 - 0.2, 1.3 + r * 0.3, 0.7, 0.05);
+  layer(g, () => rr(g, 0.9, 1.25, 4.8, 1.05, 0.14), C.ink);              // sign board
+  text(g, '友情客串', w / 2, 1.8, 0.7, C.gold);
+  layer(g, () => rr(g, 0.8, 2.75, 2.1, 1.5, 0.1), '#f6d58a');            // lit window
+  g.fillStyle = C.brickDark; g.fillRect(1.82, 2.75, 0.07, 1.5); g.fillRect(0.8, 3.45, 2.1, 0.07);
+  layer(g, () => rr(g, 3.7, 2.6, 1.6, 2.1, 0.1), C.woodDark);            // door
+  layer(g, () => rr(g, 3.9, 2.8, 1.2, 0.8, 0.06), '#f6d58a');
+} });
+for (const [px, d] of [[2.2, 0], [4.5, 0.15], [6.8, 0]])                   // lanterns
+  card({ w: 0.75, h: 3.1 - d, px, pz: 2.9, shape: 'round', draw(g, w, h) {
+    g.fillStyle = C.page; g.fillRect(0, 0, w, h);
+    g.fillStyle = C.ink; g.fillRect(w / 2 - 0.02, 0.6, 0.04, h);
+    layer(g, () => { g.beginPath(); g.ellipse(w / 2, 0.42, 0.33, 0.4, 0, 0, 7); }, C.lantern);
+    g.fillStyle = C.gold; g.fillRect(w / 2 - 0.2, 0.03, 0.4, 0.09); g.fillRect(w / 2 - 0.2, 0.72, 0.4, 0.09);
+  } });
+card({ w: 2.9, h: 1.35, px: 4.4, pz: 5.4, draw(g, w, h) {                  // table with the grill
+  g.fillStyle = C.wood; g.fillRect(0, 0, w, h);
+  layer(g, () => rr(g, 0, 0, w, 0.32, 0.05), C.woodDark);
+  layer(g, () => rr(g, 0.75, 0.05, 1.4, 0.2, 0.05), '#3b3432');
+  g.fillStyle = C.woodDark; g.fillRect(0.2, 0.32, 0.22, h); g.fillRect(w - 0.42, 0.32, 0.22, h);
+} });
+card({ w: 2.4, h: 2.2, px: 4.4, pz: 5.15, shape: 'arch', draw(g, w, h) {   // skewers standing behind the table edge
+  g.fillStyle = C.page; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6; i++) {
+    const x = 0.35 + i * 0.34, top = 0.35 + (i % 3) * 0.14;
+    g.fillStyle = '#c9a26b'; g.fillRect(x - 0.02, top, 0.04, h);
+    for (let k = 0; k < 3; k++)
+      layer(g, () => rr(g, x - 0.12, top + 0.1 + k * 0.25, 0.24, 0.2, 0.05), k % 2 ? C.brickDark : '#c7773f');
+  }
+} });
+placeholder('乔治', 2.6, 5.7);
+placeholder('曲奇', 6.2, 5.7);
+
+// ---- set 2: the PC cafe ----
+card({ w: 4.4, h: 3.3, px: 11.6, pz: 1.5, draw(g, w, h) {
+  g.fillStyle = C.teal; g.fillRect(0, 0, w, h);
+  layer(g, () => rr(g, 0.5, 0.35, 3.4, 0.8, 0.12), C.tealDark);
+  text(g, '网 吧', w / 2, 0.76, 0.52, C.screen);
+  for (let i = 0; i < 3; i++) layer(g, () => rr(g, 0.5 + i * 1.2, 1.5, 0.95, 1.5, 0.08), i === 1 ? '#3f8f93' : C.tealDark);
+} });
+for (const px of [10.6, 12.6])
+  card({ w: 1.5, h: 1.5, px, pz: 3.2, draw(g, w, h) {                      // two monitors side by side
+    g.fillStyle = C.page; g.fillRect(0, 0, w, h);
+    layer(g, () => rr(g, 0.08, 0.05, w - 0.16, 0.98, 0.07), C.ink);
+    layer(g, () => rr(g, 0.17, 0.13, w - 0.34, 0.8, 0.04), C.screen);
+    g.fillStyle = C.gold; g.fillRect(0.3, 0.32, 0.5, 0.1); g.fillStyle = C.neon; g.fillRect(0.3, 0.55, 0.8, 0.1);
+    g.fillStyle = C.ink; g.fillRect(w / 2 - 0.08, 1.02, 0.16, 0.3); rr(g, w / 2 - 0.4, 1.3, 0.8, 0.2, 0.05); g.fill();
+  } });
+
+// ---- set 3: the KTV room (the kiss: the peak of this spread, so it rises last) ----
+card({ w: 5.2, h: 3.9, px: 16.2, pz: 6.0, shape: 'arch', draw(g, w, h) {
+  g.fillStyle = C.night; g.fillRect(0, 0, w, h);
+  g.fillStyle = C.nightDark; for (let i = 0; i < 7; i++) g.fillRect(i * 0.8 + 0.1, 0, 0.08, h);
+  layer(g, () => rr(g, 1.0, 1.0, 3.2, 1.7, 0.12), C.ink);                 // the lyric screen
+  layer(g, () => rr(g, 1.14, 1.14, 2.92, 1.42, 0.07), '#5a4a86');
+  text(g, 'K T V', w / 2, 0.55, 0.42, C.neon);
+  text(g, '♪  ♫  ♪', w / 2, 1.7, 0.5, C.neon); g.fillStyle = C.gold; g.fillRect(1.5, 2.2, 1.6, 0.09);
+} });
+card({ w: 3.4, h: 1.0, px: 16.2, pz: 8.4, draw(g, w, h) {                  // the sofa
+  g.fillStyle = '#7a4a6a'; g.fillRect(0, 0, w, h);
+  layer(g, () => rr(g, 0, 0, w, 0.36, 0.1), '#93587f');
+  for (let i = 1; i < 3; i++) { g.fillStyle = '#5f3852'; g.fillRect(i * w / 3, 0.36, 0.05, h); }
+} });
+card({ w: 0.9, h: 1.7, px: 13.9, pz: 8.0, shape: 'round', draw(g, w, h) {  // a mic stand
+  g.fillStyle = C.page; g.fillRect(0, 0, w, h);
+  g.fillStyle = C.ink; g.fillRect(w / 2 - 0.035, 0.5, 0.07, h);
+  layer(g, () => { g.beginPath(); g.ellipse(w / 2, 0.33, 0.24, 0.28, 0, 0, 7); }, '#9aa3a8');
+} });
+placeholder('乔治', 15.5, 8.05, 2.2);
+placeholder('曲奇', 16.75, 8.05, 2.2);
+card({ w: 0.8, h: 3.4, px: 16.12, pz: 8.0, shape: 'round', draw(g, w, h) { // the heart above them
+  g.fillStyle = C.page; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#c9a26b'; g.fillRect(w / 2 - 0.015, 0.6, 0.03, h);
+  layer(g, () => { g.beginPath(); g.moveTo(w / 2, 0.68);
+    g.bezierCurveTo(0.02, 0.36, 0.14, 0.02, w / 2, 0.26); g.bezierCurveTo(w - 0.14, 0.02, w - 0.02, 0.36, w / 2, 0.68); }, C.lantern);
+} });
+
+// ---------- motion: rotation about the crease only, a spring with one overshoot ----------
+// rise: the nearest card first inside a set (it lies on top when the cards are folded back).
+// The three sets rise one after the other, so the spread tells the evening in order.
+const setOf = c => (c.flap.parent.position.x < -0.6 ? 0 : c.flap.parent.position.z < 1.0 ? 1 : 2);
+let open = false, clock = 0;
+function schedule(toOpen) {
+  open = toOpen; clock = 0;
+  const maxZ = PAGE_D;
+  for (const c of cards) {
+    const inSet = (maxZ - c.pz) * 0.07;                    // near first
+    c.delay = toOpen ? 0.5 + setOf(c) * 1.5 + inSet        // 串店, then 网吧, then KTV
+                     : (2 - setOf(c)) * 0.35 + c.pz * 0.05; // closing: the exact reverse, faster
+  }
+  document.getElementById('toggle').textContent = toOpen ? '合上这一页' : '打开这一页';
+}
+const K = 110, D = 12.5;                                    // about 10 % overshoot, still in ~1 s
+function step(dt) {
+  clock += dt;
+  for (const c of cards) {
+    if (clock < c.delay) continue;
+    const target = open ? 0 : -Math.PI / 2;
+    const k = open ? K : 45, d = open ? D : 11;             // the fall is softer than the rise
+    c.v += (k * (target - c.a) - d * c.v) * dt; c.a += c.v * dt;
+    if (c.a < -Math.PI / 2) { c.a = -Math.PI / 2; c.v *= -0.15; }   // one small slap on the page
+    c.flap.rotation.x = c.a;
+  }
+}
+document.getElementById('toggle').onclick = () => schedule(!open);
+document.getElementById('replay').onclick = () => { for (const c of cards) { c.a = -Math.PI / 2; c.v = 0; c.flap.rotation.x = c.a; } schedule(true); };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); schedule(!open); } });
+
+// fixed-step clock, so a test frame is repeatable: __book.restart(); __book.step(seconds)
+let live = true, last = performance.now();
+window.__book = {
+  restart() { live = false; for (const c of cards) { c.a = -Math.PI / 2; c.v = 0; c.flap.rotation.x = c.a; } schedule(true); renderer.render(scene, camera); },
+  step(s) { for (let t = 0; t < s; t += 1 / 120) step(1 / 120); renderer.render(scene, camera); },
+  resume() { live = true; last = performance.now(); },
+  cards: () => cards.length,
+  angles: () => cards.map(c => `${setOf(c)}:${Math.round(90 + c.a * 180 / Math.PI)}`).join(' '),
+};
+schedule(true);
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (!live) return;
+  step(dt); renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
