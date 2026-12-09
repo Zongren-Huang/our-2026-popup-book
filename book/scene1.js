@@ -38,6 +38,7 @@ const rnd = P2.rng(2026);
 const between = (a, b) => a + rnd() * (b - a);
 
 const H = createHarness({ ground: C.ground, mood: 'dusk', autoOpen: false,
+  lens: { focusBand: 0.5, ramp: 0.45, maxBlur: 12 },   // a wider sharp band: the near corner (the KTV) stays readable
   view: { pitch: 47, dist: 52, target: [1.6, 1.5, -4.2] }, bounds: { x0: -52, x1: 52, z0: -50, z1: 30 } });
 const SETS = { street: [], bbq: [], pc: [], ktv: [] };
 let SET = 'street';

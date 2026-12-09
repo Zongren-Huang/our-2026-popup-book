@@ -18,6 +18,7 @@ updated: 2026-12-01
 | Change | Cloned the full kit (`papercraft-kit/`) and built scene 1 again on its template |
 | What the change solved | Paper material, layered prints, dusk light, tilt-shift lens. George's figures are in the scene |
 | Session 2 | Two pages now: a shell with page tabs and captions, and scene 2 (Lake Geneva) |
+| Session 3 | Three pages: scene 3 (Japan) added. George's decision: the gift is BOTH the clickable book and a video; the clickable book comes first |
 | What is open | See "Open points" |
 
 ## Files
@@ -28,6 +29,7 @@ updated: 2026-12-01
 | `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2) |
 | `book/scene1.js` | Scene 1, 5月1日, on the kit |
 | `book/scene2.js` | Scene 2, Lake Geneva, on the kit |
+| `book/scene3.js` | Scene 3, Japan (伊豆, 镰仓, 东京), on the kit |
 | `book/shell.js` | The list of pages, the caption strip, the two page tabs (also the arrow keys) |
 | `book/figures.js` | Cuts the figures out of the sheet. All 8 views. Every scene imports it |
 | `book/figures/sheet.jpeg` | Copy of George's figure sheet. The scene cuts the figures out when it loads |
@@ -53,7 +55,9 @@ updated: 2026-12-01
 | Book frame and page turn | NOT DONE. The kit shows a world from inside, with no page edge |
 | Scene 2, Lake Geneva | BUILT, first pass. George has not seen it. Details are guesses: cabin look, a blue car, the film on the TV, kayak, fire pit |
 | Page turn | Now: the world folds flat, then the next page loads. No paper page edge yet |
-| Scenes 3 and later (Japan, Shanghai and 成都, the hard moment, LA, birthdays, Orlando, Thanksgiving, Christmas) | NOT DONE |
+| Scene 3, Japan | BUILT, first pass. George has not seen it. Guesses: the inn, the outdoor pool, Fuji, the tram, the Buddha and torii, the shop, the room's look, the city outside |
+| Scenes 4 and later (Shanghai and 成都, the hard moment, LA, birthdays, Orlando, Thanksgiving, Christmas, the last question) | NOT DONE |
+| The video | NOT STARTED, by George's order ("just make the clicking thing first"). Playwright and ffmpeg are installed on his PC for the kit's `capture.py`; it has not been run |
 | Photo of 友情客串 | UNKNOWN. The shop front in scene 1 is generic |
 | Location of "Lake Geneva" | To check with George before the place name is printed |
 | Clothes | The figure sheet and the question sheet do not agree. The scene uses the sheet |
@@ -88,3 +92,15 @@ updated: 2026-12-01
 | Scene 2, Lake Geneva (`scene2.js`) | 4 sets rise in order: shore, lake (the two on one jet ski), cabin, dinner (寿喜烧 pot with steam, a film on the TV). Golden hour turns to dusk when the cabin stands. No page errors. All sets = 1 by `__sets()` |
 | What broke | (1) `life.puffs` takes `[x, y, z]` or `{ object, offset }`, not a Vector3; it threw on every frame. (2) `fillLeaf` grows from its base, not its centre |
 | Not done | Scene 1 problems stay (the KTV kiss is outside the sharp band). No sound. George has not reviewed scene 2 |
+
+### 2026-12-09, session 3
+
+| What | Result |
+|---|---|
+| George's decisions | The final gift is both a video and the clickable book. The clickable book is built first |
+| Scene 3, Japan (`scene3.js`) | 4 sets rise in order: 伊豆 (spring with steam, inn, Fuji), 镰仓 (tram, 海鮮丼 shop, beer and two bowls, Buddha behind a torii, sea), 东京 (hotel room, city, tower), then the confession (side views face to face on the rug, a paper heart last). Golden hour turns to dusk when the room stands. No page errors. Fold and reopen by click checked by `__sets()` |
+| Lens | Scene 3 is deep: dist 68 (the people are smaller than on pages 1 and 2) and `lens: { focusBand: 0.62, ramp: 0.5, maxBlur: 9 }`. Scene 1 got `lens: { focusBand: 0.5, ramp: 0.45, maxBlur: 12 }`; the KTV kiss is now sharp |
+| Page turns | Checked: next tab 1 to 2, right arrow key 2 to 3 |
+| Limit | "She held my face" is NOT shown: there is no such pose on the figure sheet. The two stand close, face to face |
+| Installed on the PC | `pip install playwright`, `winget install Gyan.FFmpeg` (both free), for the video later |
+

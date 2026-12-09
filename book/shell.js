@@ -4,6 +4,7 @@
 export const PAGES = [
   { n: 1, file: './scene1.js', date: '5月1日', title: '第一次约会' },
   { n: 2, file: './scene2.js', date: 'Lake Geneva', title: '湖边的周末' },
+  { n: 3, file: './scene3.js', date: '日本', title: '伊豆 · 镰仓 · 东京' },
 ];
 export const pageNumber = () => { const n = Number(new URLSearchParams(location.search).get('p')) || 1; return PAGES.some((p) => p.n === n) ? n : 1; };
 
