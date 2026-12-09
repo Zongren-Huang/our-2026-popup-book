@@ -1,16 +1,14 @@
 // 《2026 的我们》 the book's shell: which page is which, the paper table with its wells and red route, the caption strip and the two page tabs.
-// One page = one setting (Reference Study, rule 1). A scene file can hold more than one place; `place` says which one this page builds.
+// One page = one outing: one well, one connected map. The places of one day stand on the same map and the camera travels between them;
+// a new well opens only for a new outing. A scene file can hold more than one outing; `place` says which one this page builds.
 // A scene calls mountShell({ close }) after H.start(); close() folds its world flat, lifts the camera out of the well and returns how long that takes (ms).
 // Captions are PLACEHOLDERS until George writes his own.
 export const PAGES = [
-  { n: 1, file: './scene1.js', place: 'bbq', date: '5月1日', title: '友情客串', ground: '#cfc3b6', tint: '#8f86a6' },
-  { n: 2, file: './scene1.js', place: 'pc', date: '5月1日', title: '网吧', ground: '#cfc3b6', tint: '#7f8fa6' },
-  { n: 3, file: './scene1.js', place: 'ktv', date: '5月1日', title: 'KTV', ground: '#cfc3b6', tint: '#8a7a9c' },
-  { n: 4, file: './scene2.js', place: 'lake', date: 'Lake Geneva', title: '湖上', ground: '#d3d2ae', tint: '#e3c9a0' },
-  { n: 5, file: './scene2.js', place: 'cabin', date: 'Lake Geneva', title: '小木屋的晚饭', ground: '#d3d2ae', tint: '#9a8aa6' },
-  { n: 6, file: './scene3.js', place: 'izu', date: '日本 · 伊豆', title: '温泉', ground: '#ddd6b6', tint: '#e6cf9f' },
-  { n: 7, file: './scene3.js', place: 'kamakura', date: '日本 · 镰仓', title: '啤酒和海鲜丼', ground: '#ddd6b6', tint: '#e6cf9f' },
-  { n: 8, file: './scene3.js', place: 'tokyo', date: '日本 · 东京', title: '那天晚上', ground: '#ddd6b6', tint: '#7f8ab0' },
+  { n: 1, file: './scene1.js', place: 'day', date: '5月1日', title: '串店 · 网吧 · KTV', ground: '#cfc3b6', tint: '#8f86a6' },
+  { n: 2, file: './scene2.js', place: 'lake', date: 'Lake Geneva', title: '湖上 · 小木屋', ground: '#d3d2ae', tint: '#e3c9a0' },
+  { n: 3, file: './scene3.js', place: 'izu', date: '日本 · 伊豆', title: '温泉', ground: '#ddd6b6', tint: '#e6cf9f' },
+  { n: 4, file: './scene3.js', place: 'kamakura', date: '日本 · 镰仓', title: '啤酒和海鲜丼', ground: '#ddd6b6', tint: '#e6cf9f' },
+  { n: 5, file: './scene3.js', place: 'tokyo', date: '日本 · 东京', title: '那天晚上', ground: '#ddd6b6', tint: '#7f8ab0' },
 ];
 export const pageNumber = () => { const n = Number(new URLSearchParams(location.search).get('p')) || 1; return PAGES.some((p) => p.n === n) ? n : 1; };
 export const PAGE = PAGES.find((p) => p.n === pageNumber());
@@ -110,6 +108,9 @@ function mountTable() {
   return T;
 }
 export const table = mountTable();
+/** the caption's second line follows the camera: the place it is at now */
+export function setCaption(title) { const el = typeof document !== 'undefined' && document.querySelector('.pb-cap span'); if (!el || el.textContent === title) return;
+  el.style.transition = 'opacity .35s'; el.style.opacity = 0; setTimeout(() => { el.textContent = title; el.style.opacity = ''; }, 350); }
 
 export function mountShell({ close = () => 0 } = {}) {
   if (CAPTURE) return;      // review frames: the world only

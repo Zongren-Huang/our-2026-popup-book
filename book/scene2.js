@@ -13,7 +13,7 @@
 // FORMAT   16:9 laptop first (her device).
 // GROUND   lawn with washes; a torn sand strip along the shore; the lake printed with ripples; a plank dock; one pale path to the cabin; plank floor and a rug.
 // LAYOUT   lake left and top, far shore along the top edge; dock in the middle; cabin room (two walls meeting in a corner) right; pines, bushes, rocks, reeds between.
-// MOTION   hinge rise, set by set on cues: shore, lake (the jet ski last), cabin, dinner.
+// MOTION   one map: the shore and the lake rise with the dive; the two ride, come in to the dock and walk to the cabin, which rises as they come.
 // LIFE     a flock crossing, a few leaves, steam over the pot, two ducks, cloud shadows.
 // TYPES    card, cross (pines, trees, posts), drawn pieces for vehicles, furniture and props.
 // SOUND    the kit's flaps only.
@@ -26,7 +26,6 @@ import { FIG } from './figures.js';
 import { mountShell, PAGE } from './shell.js';
 import { createFilm, walker, runner, drifter, poppers, blinker } from './film.js';
 
-const PLACE = PAGE.place;      // one place on one page
 
 const C = {
   ground: '#d3d2ae', w1: '#c3c897', w2: '#d9d0a4', w3: '#b9c49a', sand: '#ecdcb8', path: '#efe4c8',
@@ -97,7 +96,7 @@ H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts, water
   for (let t = -0.7; t < DOCKL; t += 0.62) { const a = dock(t, -DOCKW), b = dock(t, DOCKW); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); }
   // the path from the dock to the cabin door
   torn(bandOf(PATH, 1.15), C.path); line(PATH, 0.45, P2.rgba('#fbf3df', 0.5));
-  if (PLACE === 'cabin') {
+  {
   // cabin floor: warm planks, and the rug under the low table
   const floor = [room(W1 + 0.5, -0.4), room(-0.4, -0.4), room(-0.4, W2 + 0.4), room(W1 + 0.5, W2 + 0.4)];
   torn(floor, '#d9b386');
@@ -312,7 +311,7 @@ SET = 'shore';
 [[-30, -33.5, 12, 3.6, '#8fa58a'], [-18, -34.5, 11, 4.4, '#9aa890'], [-7, -33.5, 10, 3.4, '#86a08c'], [-41, -34.5, 11, 4.0, '#94a68c']]
   .forEach(([x, z, w, h, col]) => popup(...K.farShore(w, h, col), { x, z, yaw: 0, res: 0.7 }));
 // nothing tall stands between the reader and this page's place
-const FOCUS = { lake: [-21, -11.5], cabin: [10.8, -7.5] }[PLACE], clear = ([x, z]) => !(z > FOCUS[1] && Math.abs(x - FOCUS[0]) < 14);
+const FOCI = [[-21, -11.5], [-9, -8], [3, -4], [10.8, -7.5]], clear = ([x, z]) => !FOCI.some((f) => z > f[1] && Math.abs(x - f[0]) < 14);
 for (const [x, z, s] of [[7.2, -24.5, 1.05], [11.5, -21.5, 0.95], [19.5, -19.5, 1.1], [23.2, -10.5, 1], [-20.5, 6.8, 1.1], [-9.5, 9.6, 1.15], [3.4, 9.4, 1.05], [16.5, 8.6, 1.1], [24, 3.5, 1], [5.6, -18.2, 0.85]].filter(clear))
   popup(...K.pine(), { x, z, cross: true, sway: 0.4, scale: s });
 for (const [x, z, s] of [[15.6, -22.5, 1], [-15.2, 4.6, 1.05], [21.5, -3.4, 0.95], [9.5, 6.4, 1.05], [-3.2, 11.4, 1.15]].filter(clear))
@@ -339,65 +338,72 @@ const DUCKS = [popup(...K.duck(), { x: -6.4, z: -15.6, yaw: 0.3 }), popup(...K.d
 
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 27, wind: [0.9, 0.3] });
 const mid = (a, b, y = 2.3) => () => { const p = a.pos(), q = b.pos(); return [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2]; };
-let WIDE, SHOTS;
 
-if (PLACE === 'lake') {
-  // the two of them on one jet ski: he drives, she sits behind. It rides a slow loop on the lake and turns at each end
-  const LOOP = [-21, -11.5, 6.5, 2.6];                 // centre x, z; half width, half depth
-  const parts = [[person('georgeSide', JET[0] - 0.35, JET[1] - 0.3, { height: 3.9 }), -0.35, -0.3], [person('cookieSide', JET[0] + 1.05, JET[1] - 0.25, { height: 3.9 }), 1.05, -0.25],
-    [popup(...K.jetski(C.coral), { x: JET[0], z: JET[1] + 0.25, yaw: 0, order: -99 }), 0, 0.25]].map(([h, ox, oz]) => ({ h, ox, oz, y0: h.group.position.y, yaw0: h.group.rotation.y }));
-  let jx = LOOP[0] + LOOP[2], jz = LOOP[1], turn = 0;
-  const place = (t) => { const f = Math.cos(turn);
-    for (const { h, ox, oz, y0, yaw0 } of parts) { h.group.position.set(jx + ox * f, y0 + 0.05 * Math.sin(t * 3.1), jz + oz); h.group.rotation.y = yaw0 + turn; h.group.rotation.z = 0.03 * Math.sin(t * 2.3); } };
-  place(0);
-  H.onStep((t, dt) => { const h0 = parts[2].h;
-    if (!(h0.p > 0.9 && (h0.open || h0.pending))) return;
-    const th = t * 0.3; jx = LOOP[0] + LOOP[2] * Math.cos(th); jz = LOOP[1] + LOOP[3] * Math.sin(th);
-    const want = Math.sin(th) > 0 ? 0 : Math.PI; turn += Math.max(-dt * 5, Math.min(dt * 5, want - turn));      // the art faces left
-    place(t); });
-  const jet = { pos: () => [jx, jz] };
-  WIDE = { t: [-13, 1.5, -9], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
-  SHOTS = [
-    { dur: 5, t: [-13, 2, -9], az: -4, pitch: 34, dist: 56, band: 0.42, blur: 10 },                // the lake and the shore
-    { dur: 9, t: mid(jet, jet, 2), az: 6, pitch: 18, dist: 30, band: 0.3, blur: 12 },              // close: beside the jet ski
-    { dur: 7, t: [-16, 2.5, -19], az: -8, pitch: 23, dist: 46, band: 0.36, blur: 11 },             // the sailboats and the far shore
-    { dur: 8, t: mid(jet, jet, 1.8), az: -3, pitch: 26, dist: 36, band: 0.32, blur: 12 },          // back to the two
-    { dur: 8, t: [-11, 2, -8], az: 8, pitch: 40, dist: 62, band: 0.46, blur: 9 },                  // crane up: all of it
-  ];
-}
+// the day's clock: seconds since the cards rose. The ride ends by it; the cabin rises as the two come ashore
+const day = { t: 0 };
+const RIDE = 28, PARK = [-9.6, -8.6];
 
-if (PLACE === 'cabin') {
-  SET = 'cabin';
-  const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
+// -- the lake: the two of them on one jet ski: he drives, she sits behind. It rides a slow loop, then comes in beside the dock
+const LOOP = [-21, -11.5, 6.5, 2.6];                 // centre x, z; half width, half depth
+const parts = [[person('georgeSide', JET[0] - 0.35, JET[1] - 0.3, { height: 3.9 }), -0.35, -0.3], [person('cookieSide', JET[0] + 1.05, JET[1] - 0.25, { height: 3.9 }), 1.05, -0.25],
+  [popup(...K.jetski(C.coral), { x: JET[0], z: JET[1] + 0.25, yaw: 0, order: -99 }), 0, 0.25]].map(([h, ox, oz]) => ({ h, ox, oz, y0: h.group.position.y, yaw0: h.group.rotation.y }));
+let jx = LOOP[0] + LOOP[2], jz = LOOP[1], turn = 0, landed = false;
+const place = (t) => { const f = Math.cos(turn);
+  for (const { h, ox, oz, y0, yaw0 } of parts) { h.group.position.set(jx + ox * f, y0 + 0.05 * Math.sin(t * 3.1), jz + oz); h.group.rotation.y = yaw0 + turn; h.group.rotation.z = 0.03 * Math.sin(t * 2.3); } };
+place(0);
+const jet = { pos: () => [jx, jz] };
+
+// -- the cabin
+SET = 'cabin';
+const G = room(3.9, 5.4), Cq = room(8.1, 5.9), POT = room(6.0, 6.5);
+const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
+{ const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
   H.glowing(popup(...K.wallA(), { x: c1[0], z: c1[1], yaw: Y1 }).group);
   H.glowing(popup(...K.wallB(), { x: c2[0], z: c2[1], yaw: Y2 }).group);
-  const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
   at(11.2, 1.3, K.plant()); at(0.9, 7.6, K.bags());
   { const h = at(11.0, 4.4, K.floorLamp()); H.glowing(h.group); const [x, z] = room(11.0, 4.4); H.lamp(x, 3.8, z + 0.4, 0.9, 8); }
-  SET = 'dinner';
-  { const h = at(2.6, 1.7, K.tv()); H.glowing(h.group); blinker(H, h.group, { period: 1.7, lo: 0.55, hi: 1.4 }); const [x, z] = room(2.6, 1.7); H.lamp(x, 2.6, z + 0.8, 0.6, 6); }   // the film flickers
-  // the two walk in to the pot, one from each side
-  const G = room(3.9, 5.4), Cq = room(8.1, 5.9);
-  const g = person('george34', G[0], G[1]), c = person('cookie34', Cq[0], Cq[1], { flip: true });
-  const wg = walker(H, g, { path: [room(1.5, 9.6), room(2.6, 7.4), G], faces: 1, once: true, delay: 1.2, speed: 1.8, endFace: 1 });
-  const wc = walker(H, c, { path: [room(11.2, 9.4), room(9.8, 7.6), Cq], faces: -1, once: true, delay: 1.8, speed: 1.8, endFace: -1 });
-  const POT = room(6.0, 6.5);
-  const pot = popup(...K.hotpot(), { x: POT[0], z: POT[1] }); H.glowing(pot.group);
-  at(4.4, 8.3, K.cushion(C.teal)); at(7.6, 8.5, K.cushion(C.gold));
-  life.puffs({ at: [{ object: pot.group, offset: [0, 2.4, 0] }], perEmitter: 4, life: 3.6, rise: 0.4, size: [0.16, 0.34], colors: ['#f6eedc', '#efe4cc'], night: 1 });
-  let dusk = -1;                        // the evening follows the cabin: up = dusk, folded = day again
-  const cabinUp = () => SETS.cabin.reduce((t, h) => t + h.p, 0) / SETS.cabin.length;
-  H.onStep((t, dt) => { const want = cabinUp() > 0.5 ? 1 : 0, k = dusk < 0 ? 0 : Math.max(0, Math.min(1, dusk + Math.sign(want - dusk) * dt / 2.2));
-    if (k !== dusk) { dusk = k; const e = k * k * (3 - 2 * k); H.mixMood('golden', 'dusk', e); life.setNight(e * 0.5); } });
-  WIDE = { t: [9, 1.5, -8], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
-  SHOTS = [
-    { dur: 5, t: [10, 2.5, -8], az: 3, pitch: 33, dist: 54, band: 0.42, blur: 10 },                // the cabin by the lake
-    { dur: 9, t: mid(wg, wc, 2.3), az: -6, pitch: 19, dist: 28, band: 0.3, blur: 12 },             // close: the two at the pot
-    { dur: 7, t: [9, 3, -10.5], az: 8, pitch: 23, dist: 40, band: 0.36, blur: 11 },                // the film on the wall
-    { dur: 7, t: mid(wg, wc, 2.1), az: 4, pitch: 26, dist: 33, band: 0.32, blur: 12 },             // back to the pot
-    { dur: 8, t: [6, 2, -7], az: -9, pitch: 39, dist: 60, band: 0.46, blur: 9 },                   // crane up: the lake outside
-  ];
 }
+SET = 'dinner';
+{ const h = at(2.6, 1.7, K.tv()); H.glowing(h.group); blinker(H, h.group, { period: 1.7, lo: 0.55, hi: 1.4 }); const [x, z] = room(2.6, 1.7); H.lamp(x, 2.6, z + 0.8, 0.6, 6); }   // the film flickers
+const pot = popup(...K.hotpot(), { x: POT[0], z: POT[1] }); H.glowing(pot.group);
+at(4.4, 8.3, K.cushion(C.teal)); at(7.6, 8.5, K.cushion(C.gold));
+life.puffs({ at: [{ object: pot.group, offset: [0, 2.4, 0] }], perEmitter: 4, life: 3.6, rise: 0.4, size: [0.16, 0.34], colors: ['#f6eedc', '#efe4cc'], night: 1 });
+
+// -- the two on foot: from the dock along the path to the pot. They show when the jet ski is in
+SET = 'lake';
+const g = person('george34', dock(2.2, 0)[0], dock(2.2, 0)[1]), c = person('cookie34', dock(1.0, 0)[0], dock(1.0, 0)[1], { flip: true });
+const wc = walker(H, c, { path: [dock(1.0, 0), [-2.6, -6.6], [0.5, -3.2], [4.5, -2.0], [8.0, -3.2], Cq], faces: -1, once: true, speed: 2.5, endFace: 1,
+  stops: [{ i: 0, leave: () => landed }] });
+const wg = walker(H, g, { path: [dock(2.2, 0), [-2.6, -6.6], [0.5, -3.2], [4.5, -2.0], [9.5, -2.6], [13.6, -5.0], G], faces: 1, once: true, speed: 2.5, endFace: -1,
+  stops: [{ i: 0, leave: () => landed && wc.pos()[0] > -3.2 }] });
+const home = () => wg.done && wc.done;
+
+let dusk = -1;                        // the evening comes as the two walk to the cabin
+H.onStep((t, dt) => { const h0 = parts[2].h, up = h0.p > 0.9 && (h0.open || h0.pending);
+  if (h0.p < 0.05) { day.t = 0; landed = false; turn = 0; jx = LOOP[0] + LOOP[2]; jz = LOOP[1]; place(t); }
+  else if (up) { day.t += dt;
+    if (day.t < RIDE) { const th = day.t * 0.3; jx = LOOP[0] + LOOP[2] * Math.cos(th); jz = LOOP[1] + LOOP[3] * Math.sin(th);
+      const want = Math.sin(th) > 0 ? 0 : Math.PI; turn += Math.max(-dt * 5, Math.min(dt * 5, want - turn)); }      // the art faces left
+    else if (!landed) { const dx = PARK[0] - jx, dz = PARK[1] - jz, d = Math.hypot(dx, dz), v = Math.min(d, 3.4 * dt);
+      if (d < 0.15) landed = true; else { jx += (dx / d) * v; jz += (dz / d) * v; const want = dx > 0 ? Math.PI : 0; turn += Math.max(-dt * 5, Math.min(dt * 5, want - turn)); } }
+    place(t); }
+  parts[0].h.group.visible = parts[1].h.group.visible = !landed; g.group.visible = c.group.visible = landed;
+  if (film.opened && landed && !UP.cabin) { UP.cabin = true; raise('cabin', 0.6, 0.8); raise('dinner', 1.3, 0.8); }
+  const want = up && landed && wc.pos()[0] > 1 ? 1 : 0, k = dusk < 0 ? 0 : Math.max(0, Math.min(1, dusk + Math.sign(want - dusk) * dt / 3));
+  if (k !== dusk) { dusk = k; const e = k * k * (3 - 2 * k); H.mixMood('golden', 'dusk', e); life.setNight(e * 0.5); } });
+
+const WIDE = { t: [-6, 1.5, -9], az: 0, pitch: 50, dist: 98, band: 0.2, blur: 16 };
+const SHOTS = [
+  { dur: 5, t: [-13, 2, -9], az: -4, pitch: 34, dist: 56, band: 0.42, blur: 10, cap: '湖上' },                               // the lake and the shore
+  { dur: 9, t: mid(jet, jet, 2), az: 6, pitch: 18, dist: 30, band: 0.3, blur: 12 },                                          // close: beside the jet ski
+  { dur: 7, t: [-16, 2.5, -19], az: -8, pitch: 23, dist: 46, band: 0.36, blur: 11 },                                         // the sailboats and the far shore
+  { dur: 7, t: mid(jet, jet, 1.8), az: -3, pitch: 26, dist: 36, band: 0.32, blur: 12, until: () => landed },                 // with the two, in to the dock
+  { dur: 6, t: mid(wg, wc, 2.3), az: 4, pitch: 25, dist: 36, band: 0.36, blur: 11, until: home },                            // along the path with them
+  { dur: 9, t: mid(wg, wc, 2.3), az: -6, pitch: 19, dist: 28, band: 0.3, blur: 12, cap: '小木屋的晚饭' },                    // the cabin: close, the two at the pot
+  { dur: 7, t: [9, 3, -10.5], az: 8, pitch: 23, dist: 40, band: 0.36, blur: 11 },                                            // the film on the wall
+  { dur: 7, t: mid(wg, wc, 2.1), az: 4, pitch: 26, dist: 33, band: 0.32, blur: 12 },                                         // back to the pot
+  { dur: 8, t: [8, 2, -7], az: -9, pitch: 39, dist: 58, band: 0.46, blur: 9 },                                               // crane up: the cabin by the lake
+];
 life.fallers({ count: 22, cut: 'leaf', colors: [C.leafL, C.leafG, C.leaf], size: [0.18, 0.26], land: 9 });
 life.flock({ size: 5, height: 3.4, colors: ['#f6f1e6', '#e9e2d4'] });
 life.cloudShadows({ count: 2, alpha: 0.1 });
@@ -406,18 +412,18 @@ life.reset(H.target);
 H.onStep((t, dt) => { life.update(dt, H.target); });
 H.onRestart(() => life.reset(H.target));
 
-// ---- the page plays: the cards rise as the camera dives; a click folds and raises them again ---------------------------------
-const ORDER = PLACE === 'lake' ? [['shore', 0, 1.3], ['lake', 0.8, 1.4]] : [['shore', 0, 1.2], ['lake', 0.4, 1.0], ['cabin', 1.2, 0.8], ['dinner', 1.8, 0.8]];   // set, start (s), spread (s)
-function openAll() {
-  for (const [set, t0, spread] of ORDER) { const hs = SETS[set].slice().sort((a, b) => a.order - b.order);
-    hs.forEach((h, i) => H.fold(h, true, t0 + (i / Math.max(1, hs.length - 1)) * spread)); } }
+// ---- the page plays: the shore and the lake rise as the camera dives; the cabin rises as the two come ashore ------------------
+const UP = {};
+function raise(set, t0, spread) { const hs = SETS[set].slice().sort((a, b) => a.order - b.order);
+  hs.forEach((h, i) => H.fold(h, true, t0 + (i / Math.max(1, hs.length - 1)) * spread)); }
+function openAll() { UP.cabin = false; raise('shore', 0, 1.3); raise('lake', 0.8, 1.4); }
 function closeAll() {
-  ORDER.forEach(([set, , spread], n) => { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
-    hs.forEach((h, i) => H.fold(h, false, (ORDER.length - 1 - n) * 0.25 + (i / Math.max(1, hs.length - 1)) * spread * 0.6)); }); }
+  ['shore', 'lake', 'cabin', 'dinner'].forEach((set, n) => { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
+    hs.forEach((h, i) => H.fold(h, false, (3 - n) * 0.2 + (i / Math.max(1, hs.length - 1)) * 0.7)); }); }
 H.cue(0, () => { for (const h of H.hinges) H.fold(h, false, 0); });
-const film = createFilm(H, { wide: WIDE, shots: SHOTS, open: openAll, close: closeAll });
+const film = createFilm(H, { wide: WIDE, shots: SHOTS, open: openAll, close: closeAll, loopFrom: 5 });
 window.__sets = () => Object.fromEntries(Object.entries(SETS).filter(([, hs]) => hs.length).map(([k, hs]) => [k, +(hs.reduce((t, h) => t + h.p, 0) / hs.length).toFixed(2)]));
-window.__film = () => film.state;
+window.__film = () => ({ ...film.state, day: +day.t.toFixed(1), landed });
 H.start();
 mountShell({ close: () => film.leave() });
 let press = null;

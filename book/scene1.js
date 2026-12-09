@@ -4,7 +4,7 @@
 //
 // PAPER SPEC
 // BRIEF    a first date on a warm May evening in a city: skewers, a PC cafe, a KTV room. Mood: close, a little shy, lit by lanterns.
-// SUBJECT  three small places on one street, read left to right in the order of the evening; first look: the 串店 room.
+// SUBJECT  three small places in a row on one street, one map; the camera shows one at a time and travels with the two from one to the next.
 // STOCK    cardstock, quiet fibre (kit default); kraft backs.
 // PALETTE  ground #cfc3b6 (pale mauve-beige paving) / path #ecdfc8; lead family: ember and lantern reds #b8553e #d5402c #e2733a;
 //          accents: teal #3f8c8a (网吧) and plum #7b4a7a (KTV), gold #e9b54a, cream #f3e6cc; ink #3d2618; shadow tint: dusk violet (mood).
@@ -12,8 +12,8 @@
 // LENS     fov 26, pitch 47, dist 46 (closer than the template: an interior scale), kit band and blur.
 // FORMAT   16:9 laptop first (her device), 1600x900 review frames.
 // GROUND   street paving with washes; three printed floors (planks, carpet, carpet) as torn pieces; one pale path that bends between them.
-// LAYOUT   串店 room (two wall cards meeting in a corner) left and centre; 网吧 right back; KTV right front; lamps, trees, planters, scooters between.
-// MOTION   hinge rise, set by set on cues: street, 串店, 网吧, KTV last (the kiss is the peak).
+// LAYOUT   串店 room (two wall cards meeting in a corner) left; 网吧 in the middle; KTV right; all on one line, so no place hides another. Tall pieces stand behind.
+// MOTION   the street and the 串店 rise with the dive; the 网吧 and the KTV rise as the two walk to them (the kiss is the peak).
 // LIFE     NOT DONE in this pass (grill smoke, moths at the lamps are the candidates).
 // TYPES    card, cross (lamps, trees, lanterns, mic stand), drawn pieces for furniture.
 // SOUND    the kit's flaps only.
@@ -27,7 +27,6 @@ import { FIG } from './figures.js';      // the two people: George's art, cut ou
 import { mountShell, PAGE } from './shell.js';
 import { createFilm, walker, runner, drifter, poppers, blinker } from './film.js';
 
-const PLACE = PAGE.place;      // one place on one page
 
 const C = {
   ground: '#cfc3b6', w1: '#c2b4ae', w2: '#bdb2b8', w3: '#dccdb8', path: '#ecdfc8',
@@ -43,7 +42,7 @@ const between = (a, b) => a + rnd() * (b - a);
 
 const H = createHarness({ ground: C.ground, mood: 'dusk', autoOpen: false, roam: true, crossTurn: 40,
   lens: { focusBand: 0.4, ramp: 0.5, maxBlur: 11 },   // a wider sharp band: the near corner (the KTV) stays readable
-  view: { pitch: 47, dist: 52, target: [1.6, 1.5, -4.2] }, bounds: { x0: -52, x1: 52, z0: -50, z1: 30 } });
+  view: { pitch: 47, dist: 52, target: [1.6, 1.5, -4.2] }, bounds: { x0: -52, x1: 62, z0: -50, z1: 30 } });
 const SETS = { street: [], bbq: [], pc: [], ktv: [] };
 let SET = 'street';
 const popup = (pts, paint, o = {}) => { const h = H.popup(pts, paint, o); SETS[SET].push(h); return h; };
@@ -71,16 +70,15 @@ const withGlow = ([pts, paint], glow) => [pts, (P) => { paint(P); glowOn(P, glow
 const CORNER = [-3, -13], Y1 = 28 * PI / 180, Y2 = -52 * PI / 180, W1 = 14, W2 = 10;
 const dir1 = [-Math.cos(Y1), Math.sin(Y1)], dir2 = [Math.cos(Y2), -Math.sin(Y2)];           // along each wall, away from the corner
 const room = (a, b) => [CORNER[0] + dir1[0] * a + dir2[0] * b, CORNER[1] + dir1[1] * a + dir2[1] * b];   // a along wall 1, b along wall 2
-const PATH_A = P2.pathLine([[-9.5, 1.2], [-3, 4.6], [3.5, 2.4], [7.2, -1.6], [8.3, -4.6]]).pts;
-const PATH_B = P2.pathLine([[3.5, 2.4], [7.0, 4.8], [9.8, 4.4]]).pts;
+const PATH_A = P2.pathLine([[-9.5, 1.2], [-3, 4.6], [3.5, 2.4], [9, -2.6], [14, -3.4], [20, -0.6], [26, 1.8], [29.5, 1.2]]).pts;
 H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts }) => {
   washes([C.w1, C.w2, C.w1, C.w3, C.w3]);
   // paving joints, sparse and broken
   g.strokeStyle = P2.rgba('#8f7f78', 0.22); g.lineWidth = 0.07 * ppu;
-  for (let k = 0; k < 420; k++) { const x = -40 + r() * 80, z = -34 + r() * 56, l = 1.2 + r() * 2.2, v = r() < 0.5;
+  for (let k = 0; k < 520; k++) { const x = -40 + r() * 96, z = -34 + r() * 56, l = 1.2 + r() * 2.2, v = r() < 0.5;
     g.beginPath(); g.moveTo(X(x), Z(z)); g.lineTo(X(x + (v ? 0 : l)), Z(z + (v ? l : 0))); g.stroke(); }
-  for (const pts of [PATH_A, PATH_B]) { torn(bandOf(pts, 1.25), C.path); line(pts, 0.5, P2.rgba('#fbf3df', 0.5)); }
-  if (PLACE === 'bbq') {
+  for (const pts of [PATH_A]) { torn(bandOf(pts, 1.25), C.path); line(pts, 0.5, P2.rgba('#fbf3df', 0.5)); }
+  {
   // 串店 floor: warm planks
   const floorA = [room(W1 + 0.6, -0.4), room(-0.4, -0.4), room(-0.4, W2 + 0.4), room(W1 + 0.6, W2 + 0.4)];
   torn(floorA, '#d2a878');
@@ -97,15 +95,15 @@ H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts }) => 
   for (let k = -3; k <= 3; k++) { g.beginPath(); g.moveTo(X(mx + k * 1.1 - 0.3), Z(mz - 1.2)); g.lineTo(X(mx + k * 1.1 + 0.3), Z(mz + 1.3)); g.stroke(); }
   }
   // 网吧 floor: teal carpet tiles; KTV floor: plum carpet with dots
-  if (PLACE === 'pc') {
-  torn([[3.2, -13.6], [13.0, -13.9], [13.3, -5.4], [3.5, -5.1]], '#9dbdb6');
+  {
+  torn([[7.2, -13.6], [17.0, -13.9], [17.3, -5.4], [7.5, -5.1]], '#9dbdb6');
   g.fillStyle = P2.rgba(C.tealD, 0.22);
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) g.fillRect(X(3.6 + i * 0.95), Z(-13.5 + j * 1.02), 0.88 * ppu, 0.95 * ppu);
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) g.fillRect(X(7.6 + i * 0.95), Z(-13.5 + j * 1.02), 0.88 * ppu, 0.95 * ppu);
   }
-  if (PLACE === 'ktv') {
-  torn([[8.8, -1.6], [20.2, -2.0], [20.8, 7.6], [8.6, 7.4]], '#bf9ab6');
+  {
+  torn([[23.3, -7.6], [34.7, -8.0], [35.3, 1.6], [23.1, 1.4]], '#bf9ab6');
   for (let k = 0; k < 150; k++) { g.fillStyle = P2.rgba(k % 3 ? C.plumD : C.cream, 0.4); g.beginPath();
-    g.arc(X(9.2 + r() * 10.8), Z(-1.2 + r() * 8.2), (0.08 + r() * 0.1) * ppu, 0, 7); g.fill(); }
+    g.arc(X(23.7 + r() * 10.8), Z(-7.2 + r() * 8.2), (0.08 + r() * 0.1) * ppu, 0, 7); g.fill(); }
   }
   drifts((x, y) => { g.fillStyle = P2.rgba(r() < 0.6 ? '#a8968c' : '#efe2cc', 0.6); g.beginPath(); g.ellipse(x, y, 1.6 + r() * 1.4, 1.1 + r(), r() * 3, 0, 7); g.fill(); }, { n: 5000 });
 });
@@ -332,17 +330,18 @@ const K = {
 // ---- the street: far shop fronts, lamps, trees, planters, scooters -------------------------------------------------
 SET = 'street';
 [[-21, -22, 9, 8.5, '#b9a08c'], [-11.5, -23.5, 8, 10, '#a89aa6'], [-2.5, -22.5, 9, 7.5, '#c2a48a'], [6.5, -24, 8, 9.5, '#9aa6a8'],
- [15.5, -22.5, 9, 8, '#b59a94'], [24.5, -23.5, 8, 9, '#a8a08c']].forEach(([x, z, w, h, col]) => H.glowing(popup(...K.shop(w, h, col), { x, z, yaw: 0, res: 0.7 }).group));
-// nothing tall stands between the reader and this page's place
-const FOCUS = { bbq: [-4, -5], pc: [8, -8], ktv: [14.5, 3] }[PLACE], clear = ([x, z]) => !(z > FOCUS[1] && Math.abs(x - FOCUS[0]) < 13);
-for (const [x, z] of [[-17.5, 2.2], [4.9, -1.6], [21.4, -7.4], [-19.5, -16], [1.2, 8.8]].filter(clear)) {
+ [15.5, -22.5, 9, 8, '#b59a94'], [24.5, -23.5, 8, 9, '#a8a08c'], [33.5, -22.5, 9, 8.5, '#b9a08c'], [42.5, -23.5, 8, 9.5, '#a89aa6']]
+  .forEach(([x, z, w, h, col]) => H.glowing(popup(...K.shop(w, h, col), { x, z, yaw: 0, res: 0.7 }).group));
+// nothing tall stands between the reader and one of the three places
+const FOCI = [[-4, -5], [12, -8], [29, -3]], clear = ([x, z]) => !FOCI.some((f) => z > f[1] - 6 && Math.abs(x - f[0]) < 13);
+for (const [x, z] of [[-19.5, -16], [4.6, -16.5], [20.6, -15.5], [38.5, -15], [-19.5, 3.5], [43.5, 2.5]].filter(clear)) {
   H.glowing(popup(...K.streetLamp(), { x, z, cross: true, sway: 0.2 }).group); H.lamp(x + 1, 5.4, z, 1.1); }
-for (const [x, z, s] of [[-19.6, -11.2, 1], [-14.4, 6.4, 1.05], [18.2, -15.6, 0.95], [-21.5, 6.5, 1.1], [21.6, -1.6, 1], [-6.5, 10.5, 1.15], [9.8, -17, 0.9], [22.5, 7.5, 1.1]].filter(clear))
+for (const [x, z, s] of [[-19.6, -11.2, 1], [-21.5, 6.5, 1.1], [-12.5, -17.5, 0.95], [0.8, -17.4, 0.9], [9.8, -17.6, 0.9], [19.6, -17.2, 0.95], [27.5, -16.6, 1], [36.5, -17.4, 0.95], [43.2, -7.5, 1.05], [45.5, 6.5, 1.1]].filter(clear))
   popup(...K.tree(), { x, z, cross: true, sway: 0.5, scale: s });
-for (const [x, z] of [[-13.6, 3.4], [0.4, 0.6], [5.6, 8.9], [17.4, -9.6], [-2.4, 7.6], [-18.5, -4.2], [14.5, 10.4], [1.6, -17.2]]) popup(...K.planter(), { x, z });
-popup(...K.scooter('#d9a03a'), { x: -3.6, z: 1.6 }); popup(...K.scooter(C.teal), { x: 1.4, z: -2.6 }); popup(...K.scooter('#c9483a'), { x: 17.6, z: -5.6 });
+for (const [x, z] of [[-13.6, 3.4], [0.4, 0.6], [5.6, 8.9], [19.6, -10.2], [-2.4, 7.6], [-18.5, -4.2], [14.5, 8.4], [1.6, -17.2], [21.2, 4.6], [30.5, 6.4], [38.6, -2.4], [37.5, 5.2]]) popup(...K.planter(), { x, z });
+popup(...K.scooter('#d9a03a'), { x: -3.6, z: 1.6 }); popup(...K.scooter(C.teal), { x: 4.4, z: 0.9 }); popup(...K.scooter('#c9483a'), { x: 20.4, z: -4.2 });
 
-// ---- one place on this page: 串店, 网吧 or KTV. The street is on all three ------------------------------------------------
+// ---- one map, three places in a row along the street: 串店, 网吧, KTV. The two go from one to the next -------------------------
 K.miniHeart = (col) => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink(col); D.ell(g, -0.26, 0.62, 0.33, 0.33); D.ell(g, 0.26, 0.62, 0.33, 0.33); D.poly(g, [[-0.57, 0.52], [0.57, 0.52], [0, -0.02]]);
   g.fillStyle = ink('#f9c9bc', 'print'); D.ell(g, -0.3, 0.72, 0.1, 0.08);
@@ -350,14 +349,18 @@ K.miniHeart = (col) => P2.drawnPiece((g, ink) => {
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 11, wind: [0.6, 0.2] });
 const mid = (a, b, y = 2.3) => () => { const p = a.pos(), q = b.pos(); return [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2]; };
 const filmRef = {};
-let WIDE, SHOTS;
-// a scooter passes on the street
-{ const z = { bbq: 5.6, pc: -1.0, ktv: 10.2 }[PLACE]; const h = popup(...K.scooter('#7fa0b8'), { x: 0, z, yaw: 0 });
-  runner(H, h, { from: [-34, z], to: [34, z], dur: 8, every: 14, delay: 5, rock: 0.01, bob: 0.03 }); }
+// a scooter passes on the street, in front of all three
+{ const z = 6.4; const h = popup(...K.scooter('#7fa0b8'), { x: 0, z, yaw: 0 });
+  runner(H, h, { from: [-34, z], to: [52, z], dur: 10, every: 15, delay: 5, rock: 0.01, bob: 0.03 }); }
 
-if (PLACE === 'bbq') {
-  SET = 'bbq';
-  const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
+// the evening's clock: seconds since the cards rose. The two leave each place by it, and the next place rises just before
+const day = { t: 0 };
+const LEAVE_BBQ = 22, LEAVE_PC = 45;
+
+// -- 串店
+SET = 'bbq';
+const G1 = room(2.7, 6.1), C1 = room(8.5, 6.6);        // at the date table: she on the left, he on the right
+{ const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
   H.glowing(popup(...K.wallA(), { x: c1[0], z: c1[1], yaw: Y1 }).group);
   H.glowing(popup(...K.wallB(), { x: c2[0], z: c2[1], yaw: Y2 }).group);
   const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
@@ -365,93 +368,92 @@ if (PLACE === 'bbq') {
   at(1.0, 8.2, K.crates()); at(13.0, 1.2, K.plant()); at(8.6, 1.4, K.plant(C.leafD), { scale: 0.85 });
   at(11.2, 2.6, K.table(), { scale: 0.9 }); at(13.0, 3.6, K.stool()); at(9.6, 3.9, K.stool());
   at(5.6, 6.3, K.table());                                     // the date table
-  // the two walk in from the street, one from each side, to the table
-  const G = room(2.7, 6.1), Cq = room(8.5, 6.6);
-  const g = person('george34', G[0], G[1]), c = person('cookie34', Cq[0], Cq[1], { flip: true });
-  const wg = walker(H, g, { path: [[6.5, -1.5], [2.5, -4.5], G], faces: 1, once: true, delay: 1.0, endFace: 1 });
-  const wc = walker(H, c, { path: [[-13, 1.0], [-9.5, -1.5], Cq], faces: -1, once: true, delay: 1.6, endFace: -1 });
   at(6.6, 8.3, K.stool()); at(4.2, 8.5, K.stool());
   for (const [a, b] of [[14.4, 4.5], [14.2, 10.2], [-0.6, 10.3]]) { const [x, z] = room(a, b);
     H.glowing(popup(...K.lantern(), { x, z, cross: true, sway: 0.3 }).group); H.lamp(x, 3.6, z, 0.9, 8); }
   at(10.4, 11.4, K.sign());
   { const [x, z] = room(1.8, 4.2); H.lamp(x, 2.2, z + 0.6, 0.7, 6);
     life.puffs({ at: [[x - 0.6, 2.3, z + 0.2], [x + 0.6, 2.3, z + 0.2]], perEmitter: 4, life: 3.6, rise: 0.5, size: [0.2, 0.42], colors: ['#efe6d6', '#e2d6c6'], night: 1 }); }
-  WIDE = { t: [-4, 1.5, -6], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
-  SHOTS = [
-    { dur: 5, t: [-4, 2.5, -6.5], az: 3, pitch: 33, dist: 52, band: 0.42, blur: 10 },              // the whole shop
-    { dur: 8, t: mid(wg, wc, 2.3), az: -6, pitch: 19, dist: 28, band: 0.3, blur: 12 },             // close: the two come to the table
-    { dur: 7, t: [-3, 3.5, -10], az: 8, pitch: 23, dist: 40, band: 0.36, blur: 11 },               // the grill and the sign
-    { dur: 7, t: mid(wg, wc, 2.1), az: 5, pitch: 26, dist: 33, band: 0.32, blur: 12 },             // back to the table
-    { dur: 8, t: [-3, 2, -4], az: -9, pitch: 39, dist: 58, band: 0.46, blur: 9 },                  // crane up: the street
-  ];
 }
 
-if (PLACE === 'pc') {
-  SET = 'pc';
-  H.glowing(popup(...K.pcFront(), { x: 8.0, z: -13.2, yaw: -0.14 }).group);
-  const d1 = popup(...K.pcDesk(C.neon), { x: 5.9, z: -9.4 }), d2 = popup(...K.pcDesk(C.gold), { x: 10.0, z: -9.6 });
+// -- 网吧
+SET = 'pc';
+const G2 = [16.6, -7.6], C2 = [7.4, -7.5];
+{ H.glowing(popup(...K.pcFront(), { x: 12.0, z: -13.2, yaw: -0.14 }).group);
+  const d1 = popup(...K.pcDesk(C.neon), { x: 9.9, z: -9.4 }), d2 = popup(...K.pcDesk(C.gold), { x: 14.0, z: -9.6 });
   H.glowing(d1.group); H.glowing(d2.group);
   blinker(H, d1.group, { period: 1.3, lo: 0.55, hi: 1.4 }); blinker(H, d2.group, { period: 1.9, lo: 0.55, hi: 1.4 });      // the screens flicker
-  popup(...K.chair(C.lantern), { x: 6.0, z: -7.7 }); popup(...K.chair(C.teal), { x: 10.1, z: -7.9 });
-  H.glowing(popup(...K.vending(), { x: 13.8, z: -11.8 }).group); H.lamp(13.8, 2.6, -11.0, 0.6, 6);
-  H.lamp(8.0, 3, -8.6, 0.8, 7);
-  // the two walk in, one from each side, and stop at their seats
-  const g = person('george34', 3.4, -7.4), c = person('cookie34', 12.6, -7.6, { flip: true });
-  const wg = walker(H, g, { path: [[-3.5, -2.6], [1.5, -5.6], [3.4, -7.4]], faces: 1, once: true, delay: 1.0, endFace: 1 });
-  const wc = walker(H, c, { path: [[17.5, -3.4], [14.2, -5.8], [12.6, -7.6]], faces: -1, once: true, delay: 1.6, endFace: -1 });
-  WIDE = { t: [8, 1.5, -8], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
-  SHOTS = [
-    { dur: 5, t: [8, 2.5, -9], az: -3, pitch: 33, dist: 50, band: 0.42, blur: 10 },                // the whole cafe
-    { dur: 8, t: mid(wg, wc, 2.3), az: 6, pitch: 20, dist: 30, band: 0.34, blur: 11 },             // close: the two and the screens
-    { dur: 7, t: [8, 3, -11.5], az: -8, pitch: 22, dist: 36, band: 0.36, blur: 11 },               // the sign
-    { dur: 7, t: mid(wg, wc, 2.1), az: -4, pitch: 27, dist: 34, band: 0.34, blur: 11 },            // back to the two
-    { dur: 8, t: [7, 2, -7], az: 9, pitch: 39, dist: 56, band: 0.46, blur: 9 },                    // crane up: the street
-  ];
+  popup(...K.chair(C.lantern), { x: 10.0, z: -7.7 }); popup(...K.chair(C.teal), { x: 14.1, z: -7.9 });
+  H.glowing(popup(...K.vending(), { x: 17.8, z: -11.8 }).group); H.lamp(17.8, 2.6, -11.0, 0.6, 6);
+  H.lamp(12.0, 3, -8.6, 0.8, 7);
 }
 
-if (PLACE === 'ktv') {
-  SET = 'ktv';
-  { const h = popup(...K.ktvWall(), { x: 14.6, z: -0.8, yaw: -0.1 }); H.glowing(h.group); blinker(H, h.group, { period: 1.1, lo: 0.5, hi: 1.35 }); }   // the room's lights pulse
-  popup(...K.speaker(), { x: 9.7, z: 0.4 }); popup(...K.speaker(), { x: 19.4, z: 0.1 });
-  // the kiss: they walk to each other, she on the left; then the hearts
-  const c = person('cookieSide', 13.75, 2.8, { flip: true }), g = person('georgeSide', 15.25, 2.85);
-  const wc = walker(H, c, { path: [[9.4, 5.4], [11.8, 3.5], [13.75, 2.8]], faces: 1, once: true, delay: 2.0, speed: 1.6, endFace: 1 });
-  const wg = walker(H, g, { path: [[19.8, 4.8], [17.6, 3.3], [15.25, 2.85]], faces: -1, once: true, delay: 2.8, speed: 1.5, endFace: -1 });
-  popup(...K.sofa(), { x: 18.2, z: 2.6 });
-  popup(...K.lowTable(), { x: 17.6, z: 4.9 }); popup(...K.mic(), { x: 10.4, z: 4.0, cross: true });
-  H.lamp(14.5, 3.4, 1.6, 0.9, 8);
-  const heart = H.popup(...K.heart(), { x: 14.5, z: 2.4, order: 99 });
-  const minis = [C.lantern, '#f08a78', C.neon, '#f6b0a0', C.lantern].map((col, i) => H.popup(...K.miniHeart(col), { x: 14.5, z: 2.6, yaw: 0, order: 100 + i }));
-  let met = false;
-  const together = () => !!filmRef.film?.opened && wc.resting && wg.resting && Math.abs(wc.pos()[0] - wg.pos()[0]) < 1.7;
-  poppers(H, minis, { at: [14.5, 2.8], y: 4.6, rise: 2.6, every: 0.8, spread: 1.0, active: together });
-  H.onStep(() => { const now = together(); if (now !== met) { met = now; H.fold(heart, now, 0); for (const h of minis) H.fold(h, true, 0); } });
-  WIDE = { t: [14, 1.5, 2], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
-  SHOTS = [
-    { dur: 5, t: [14.5, 2.5, 2.5], az: 3, pitch: 33, dist: 50, band: 0.42, blur: 10 },             // the whole room
-    { dur: 9, t: mid(wc, wg, 2.5), az: -5, pitch: 17, dist: 27, band: 0.28, blur: 13 },            // close: the two as they meet
-    { dur: 7, t: [14.6, 3.6, 0], az: 8, pitch: 21, dist: 36, band: 0.36, blur: 11 },               // the screen wall
-    { dur: 8, t: mid(wc, wg, 2.8), az: 4, pitch: 22, dist: 24, band: 0.26, blur: 13 },             // closer: the hearts
-    { dur: 8, t: [14, 2, 3], az: -8, pitch: 38, dist: 56, band: 0.46, blur: 9 },                   // crane up: the street
-  ];
+// -- KTV
+SET = 'ktv';
+const G3 = [29.75, -3.15], C3 = [28.25, -3.2];
+{ const h = popup(...K.ktvWall(), { x: 29.1, z: -6.8, yaw: -0.1 }); H.glowing(h.group); blinker(H, h.group, { period: 1.1, lo: 0.5, hi: 1.35 });   // the room's lights pulse
+  popup(...K.speaker(), { x: 24.2, z: -5.6 }); popup(...K.speaker(), { x: 33.9, z: -5.9 });
+  popup(...K.sofa(), { x: 32.9, z: -3.6 });
+  popup(...K.lowTable(), { x: 32.3, z: -1.1 }); popup(...K.mic(), { x: 24.9, z: -2.4, cross: true });
+  H.lamp(29, 3.4, -4.4, 0.9, 8);
 }
+// the kiss: the side views stand where the two stop; they show when the two have come
+const cS = person('cookieSide', C3[0], C3[1], { flip: true }), gS = person('georgeSide', G3[0], G3[1]);
+
+// -- the two, all evening: they meet at the table, then walk on together
+SET = 'bbq';
+const g = person('george34', G1[0], G1[1]), c = person('cookie34', C1[0], C1[1], { flip: true });
+const wg = walker(H, g, { path: [[6.5, -1.5], [2.5, -4.5], G1, [0.5, -3], [4, -2.2], [14, -3.8], G2, [18.5, -4.5], [26, 0.3], [30.2, -0.8], G3],
+  faces: 1, once: true, delay: 1.0, speed: 2.6, endFace: -1,
+  stops: [{ i: 2, leave: () => day.t > LEAVE_BBQ, face: -1 }, { i: 6, leave: () => day.t > LEAVE_PC + 1.5, face: -1 }] });
+const wc = walker(H, c, { path: [[-13, 1.0], [-9.5, -1.5], C1, [-5, -1], [2, -2.2], [5.5, -5], C2, [9, -4], [20, -1.5], [25.5, -0.5], C3],
+  faces: -1, once: true, delay: 1.6, speed: 2.6, endFace: 1,
+  stops: [{ i: 2, leave: () => day.t > LEAVE_BBQ + 0.5, face: 1 }, { i: 6, leave: () => day.t > LEAVE_PC, face: 1 }] });
+const arrived = () => wg.done && wc.done;
+const heart = H.popup(...K.heart(), { x: 29, z: -3.6, order: 99 });
+const minis = [C.lantern, '#f08a78', C.neon, '#f6b0a0', C.lantern].map((col, i) => H.popup(...K.miniHeart(col), { x: 29, z: -3.4, yaw: 0, order: 100 + i }));
+let met = false;
+const together = () => !!filmRef.film?.opened && arrived();
+poppers(H, minis, { at: [29, -3.2], y: 4.6, rise: 2.6, every: 0.8, spread: 1.0, active: together });
+H.onStep((t, dt) => {
+  if (g.p < 0.05) day.t = 0; else if (g.p > 0.9 && (g.open || g.pending)) day.t += dt;
+  const side = arrived(); cS.group.visible = gS.group.visible = side; g.group.visible = c.group.visible = !side;      // the kiss is the side view
+  const now = together(); if (now !== met) { met = now; H.fold(heart, now, 0); for (const h of minis) H.fold(h, true, 0); }
+  if (filmRef.film?.opened) for (const [set, at] of [['pc', LEAVE_BBQ - 2.5], ['ktv', LEAVE_PC - 2.5]]) if (day.t > at && !UP[set]) { UP[set] = true; raise(set, 0, 1.0); }
+});
+
+const WIDE = { t: [6, 1.5, -6], az: 0, pitch: 50, dist: 98, band: 0.2, blur: 16 };
+const SHOTS = [
+  { dur: 5, t: [-4, 2.5, -6.5], az: 3, pitch: 33, dist: 52, band: 0.42, blur: 10, cap: '友情客串' },                                 // 串店: the whole shop
+  { dur: 8, t: mid(wg, wc, 2.3), az: -6, pitch: 19, dist: 28, band: 0.3, blur: 12 },                                                // close: the two come to the table
+  { dur: 6, t: [-3, 3.5, -10], az: 8, pitch: 23, dist: 40, band: 0.36, blur: 11, until: () => day.t > LEAVE_BBQ - 1 },              // the grill and the sign
+  { dur: 7, t: mid(wg, wc, 2.4), az: -4, pitch: 26, dist: 38, band: 0.36, blur: 11, until: () => wg.stage > 1 && wc.stage > 1 },   // along the street with them
+  { dur: 7, t: mid(wg, wc, 2.3), az: 6, pitch: 20, dist: 32, band: 0.34, blur: 11, cap: '网吧' },                                   // 网吧: the two and the screens
+  { dur: 6, t: [12, 3, -11.5], az: -8, pitch: 22, dist: 36, band: 0.36, blur: 11, until: () => day.t > LEAVE_PC - 1 },             // the sign
+  { dur: 8, t: mid(wg, wc, 2.4), az: 4, pitch: 26, dist: 38, band: 0.36, blur: 11, until: arrived },                               // along the street again
+  { dur: 8, t: mid(wc, wg, 2.5), az: -5, pitch: 17, dist: 27, band: 0.28, blur: 13, cap: 'KTV' },                                   // KTV: close, the two have met
+  { dur: 7, t: [29.1, 3.6, -6], az: 8, pitch: 21, dist: 36, band: 0.36, blur: 11 },                                                 // the screen wall
+  { dur: 8, t: mid(wc, wg, 2.8), az: 4, pitch: 22, dist: 24, band: 0.26, blur: 13 },                                                // closer: the hearts
+  { dur: 8, t: [28.5, 2, -3], az: -8, pitch: 38, dist: 54, band: 0.46, blur: 9 },                                                   // crane up: the room on the street
+];
 life.fallers({ count: 8, cut: 'leaf', colors: [C.leafL, C.cream, C.gold], size: [0.14, 0.2], land: 9 });
 life.reset(H.target);
 H.onStep((t, dt) => { life.update(dt, H.target); });
 H.onRestart(() => life.reset(H.target));
 
-// ---- the page plays: the cards rise as the camera dives; a click folds and raises them again ---------------------------------
-const ORDER = [['street', 0, 1.2], [PLACE, 0.8, 1.2]];   // set, start (s), spread (s)
-function openAll() {
-  for (const [set, t0, spread] of ORDER) { const hs = SETS[set].slice().sort((a, b) => a.order - b.order);
-    hs.forEach((h, i) => H.fold(h, true, t0 + (i / Math.max(1, hs.length - 1)) * spread)); } }
+// ---- the page plays: the street and the 串店 rise as the camera dives; the 网吧 and the KTV rise as the two come to them --------
+const UP = {};
+function raise(set, t0, spread) { const hs = SETS[set].slice().sort((a, b) => a.order - b.order);
+  hs.forEach((h, i) => H.fold(h, true, t0 + (i / Math.max(1, hs.length - 1)) * spread)); }
+function openAll() { UP.pc = UP.ktv = false; raise('street', 0, 1.2); raise('bbq', 0.8, 1.2); }
 function closeAll() {
-  ORDER.forEach(([set, , spread], n) => { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
-    hs.forEach((h, i) => H.fold(h, false, (ORDER.length - 1 - n) * 0.3 + (i / Math.max(1, hs.length - 1)) * spread * 0.6)); }); }
+  ['street', 'bbq', 'pc', 'ktv'].forEach((set, n) => { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
+    hs.forEach((h, i) => H.fold(h, false, (3 - n) * 0.2 + (i / Math.max(1, hs.length - 1)) * 0.7)); }); }
 H.cue(0, () => { for (const h of H.hinges) H.fold(h, false, 0); });   // a restart leaves no card half way
-const film = filmRef.film = createFilm(H, { wide: WIDE, shots: SHOTS, open: openAll, close: closeAll });
+const film = filmRef.film = createFilm(H, { wide: WIDE, shots: SHOTS, open: openAll, close: closeAll, loopFrom: 7 });
 window.__sets = () => Object.fromEntries(Object.entries(SETS).filter(([, hs]) => hs.length).map(([k, hs]) => [k, +(hs.reduce((t, h) => t + h.p, 0) / hs.length).toFixed(2)]));
-window.__film = () => film.state;
+window.__film = () => ({ ...film.state, day: +day.t.toFixed(1) });
+window.__day = day;
 H.start();
 mountShell({ close: () => film.leave() });
 let press = null;

@@ -7,9 +7,11 @@
 //          t = [x, y, z] the point it looks at, or a function that returns one (a shot that follows somebody);
 //          az = degrees round that point (0 = from the reader's side), pitch = degrees down, dist = how far,
 //          band / blur = the lens (a narrow band and a strong blur read as small and close)
+//          until = a function: the shot stays (and still follows) until it returns true; cap = the caption while this shot is on
+//   loopFrom  after the last shot the loop goes on from this shot (the shots before it tell the way there, one time)
 //   open / close  raise and fold the cards
 // The camera never holds: it chases the shot's view through a soft filter and drifts a little on top.
-import { table } from './shell.js';
+import { table, setCaption } from './shell.js';
 
 const Q = new URLSearchParams(location.search);
 const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
@@ -17,17 +19,20 @@ const F = ['x', 'y', 'z', 'az', 'pitch', 'dist', 'band', 'blur'];
 const view = (s) => { const t = typeof s.t === 'function' ? s.t() : s.t; return { x: t[0], y: t[1], z: t[2], az: s.az ?? 0, pitch: s.pitch ?? 40, dist: s.dist ?? 50, band: s.band ?? 0.4, blur: s.blur ?? 11 }; };
 const mix = (a, b, k) => { const o = {}; for (const f of F) o[f] = a[f] + (b[f] - a[f]) * k; return o; };
 
-export function createFilm(H, { wide, shots, open, close, tableHold = 1.5, dive = 3.6, rise = 2.6 }) {
+export function createFilm(H, { wide, shots, open, close, tableHold = 1.5, dive = 3.6, rise = 2.6, loopFrom = 0 }) {
   const KEY = Q.has('key') ? Number(Q.get('key')) : null;       // ?key=2 holds shot 2 (to tune a shot); ?key=-1 holds the table view
-  let phase = 'table', t0 = 0, shot = 0, from = null, cur = null, k = 0, kFrom = 0, opened = false;
+  let phase = 'table', t0 = 0, shot = 0, from = null, cur = null, k = 0, kFrom = 0, opened = false, capOf = -1;
+  const next = (i) => (i + 1 < shots.length ? i + 1 : loopFrom);
+  const cap = (i) => { if (i !== capOf) { capOf = i; if (shots[i].cap) setCaption(shots[i].cap); } };
   const want = (time) => {
-    if (KEY != null) { k = KEY < 0 ? 0 : 1; return view(KEY < 0 ? wide : shots[KEY % shots.length]); }
+    if (KEY != null) { k = KEY < 0 ? 0 : 1; if (KEY >= 0) cap(KEY % shots.length); return view(KEY < 0 ? wide : shots[KEY % shots.length]); }
     const u = time - t0;
     if (phase === 'table') { k = 0; if (u >= tableHold) { phase = 'dive'; t0 = time; opened = true; open(); } return view(wide); }
-    if (phase === 'dive') { const e = smooth(u / dive); k = e; if (u >= dive) { phase = 'in'; t0 = time; shot = 1 % shots.length; from = view(shots[0]); } return mix(view(wide), view(shots[0]), e); }
+    if (phase === 'dive') { const e = smooth(u / dive); k = e; cap(0); if (u >= dive) { phase = 'in'; t0 = time; shot = 1 % shots.length; from = view(shots[0]); } return mix(view(wide), view(shots[0]), e); }
     if (phase === 'in') { const s = shots[shot]; k = 1;
-      if (u >= s.dur) { from = view(s); shot = (shot + 1) % shots.length; t0 = time; return from; }
-      return mix(from, view(s), u / s.dur); }
+      if (u > s.dur * 0.5) cap(shot);
+      if (u >= s.dur && (!s.until || s.until())) { from = view(s); shot = next(shot); t0 = time; return from; }
+      return mix(from, view(s), Math.min(1, u / s.dur)); }
     const e = smooth(u / rise); k = kFrom * (1 - e); return mix(from, view(wide), e);          // 'out': up to the table again
   };
   H.setCameraController((time, dt, ctx) => {
@@ -49,7 +54,7 @@ export function createFilm(H, { wide, shots, open, close, tableHold = 1.5, dive 
     /** fold the cards and lift the camera out of the well; returns the time it takes (ms) */
     leave() { if (phase === 'out') return 0; if (opened) close(); opened = false; from = { ...cur }; kFrom = k; phase = 'out'; t0 = H.time ?? film._time; return rise * 1000 + 150; },
     /** a click on the scene: fold flat, or rise again (the camera stays) */
-    toggle() { if (phase !== 'in') return; (opened ? close : open)(); opened = !opened; },
+    toggle() { if (phase !== 'in') return; (opened ? close : open)(); opened = !opened; if (opened && loopFrom) { from = { ...cur }; shot = 0; t0 = film._time; } },      // raised again: the story starts again
     _time: 0,
   };
   H.onStep((t) => { film._time = t; });
@@ -62,21 +67,26 @@ export function createFilm(H, { wide, shots, open, close, tableHold = 1.5, dive 
 /** walker: a person hops along a path (motion.md 8: a small hop for each step, a roll about the planted foot), rests, and
  *  comes back. path: [[x, z], ...]. faces: the side the cutout looks at when it is not turned (-1 left, +1 right); the
  *  card turns round (its back is the mirror print) when it walks the other way. once: walk the path one time and stay.
+ *  stops: [{ i, leave, face }]: it waits at the path's point i until leave() is true (i = 0: it does not start before that).
  *  Returns { pos() } for a camera that follows. */
-export function walker(H, h, { path, speed = 2.3, rest = [1.6, 3.2], faces = -1, hop = 0.2, stride = 0.85, once = false, delay = 0, endFace = null }) {
+export function walker(H, h, { path, speed = 2.3, rest = [1.6, 3.2], faces = -1, hop = 0.2, stride = 0.85, once = false, delay = 0, endFace = null, stops = [] }) {
   const y0 = h.group.position.y, yaw0 = h.group.rotation.y, seg = [], P = path;
   let L = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); seg.push([L, d]); L += d; }
   const at = (s) => { let i = seg.findIndex(([a, d]) => s <= a + d); if (i < 0) i = seg.length - 1; const [a, d] = seg[i], u = d ? Math.max(0, Math.min(1, (s - a) / d)) : 0;
     return [P[i][0] + (P[i + 1][0] - P[i][0]) * u, P[i][1] + (P[i + 1][1] - P[i][1]) * u, Math.sign(P[i + 1][0] - P[i][0])]; };
-  let s = 0, dir = 1, wait = delay, face = faces, turn = 0, done = false;
-  const reset = () => { s = 0; dir = 1; wait = delay; done = false; face = faces; turn = 0; };
+  const ST = stops.map((st) => ({ ...st, s: st.i ? seg[st.i - 1][0] + seg[st.i - 1][1] : 0 }));
+  let s = 0, dir = 1, wait = delay, face = faces, turn = 0, done = false, nextStop = 0, held = null;
+  const reset = () => { s = 0; dir = 1; wait = delay; done = false; face = faces; turn = 0; nextStop = 0; held = null; };
   H.onStep((t, dt) => {
     if (h.p < 0.05) { reset(); const [x, z] = at(0.001); h.group.position.set(x, y0, z); h.group.rotation.set(0, yaw0, 0); return; }   // flat: back to the start
     if (!(h.p > 0.9 && (h.open || h.pending))) { h.group.rotation.z = 0; return; }                                                   // rising or folding: it stays where it is
     let moving = false;
     if (wait > 0) wait -= dt;
+    else if (held) { if (held.leave()) held = null; }
     else if (!done) { s += dir * speed * dt; moving = true;
-      if (s >= L || s <= 0) { s = Math.max(0, Math.min(L, s)); if (once) { done = true; if (endFace) face = endFace; } else { dir = -dir; wait = rest[0] + Math.random() * (rest[1] - rest[0]); } } }
+      const st = ST[nextStop];
+      if (st && s >= st.s) { s = st.s; held = st; nextStop++; moving = false; if (st.face) face = st.face; }
+      else if (s >= L || s <= 0) { s = Math.max(0, Math.min(L, s)); if (once) { done = true; if (endFace) face = endFace; } else { dir = -dir; wait = rest[0] + Math.random() * (rest[1] - rest[0]); } } }
     const [x, z, sx] = at(Math.max(0.001, Math.min(L - 0.001, s)));
     if (moving && sx * dir !== 0) face = sx * dir;
     const want = face === faces ? 0 : Math.PI; turn += Math.max(-dt * 9, Math.min(dt * 9, want - turn));       // a flip in about a third of a second
@@ -85,7 +95,7 @@ export function walker(H, h, { path, speed = 2.3, rest = [1.6, 3.2], faces = -1,
     h.group.rotation.y = yaw0 + turn;
     h.group.rotation.z = moving ? 0.045 * Math.sin(ph) : 0.014 * Math.sin(t * 1.3 + P[0][0]);
   });
-  return { pos: () => [h.group.position.x, h.group.position.z], get resting() { return wait > 0 || done; } };
+  return { pos: () => [h.group.position.x, h.group.position.z], get resting() { return wait > 0 || done || !!held; }, get done() { return done; }, get stage() { return nextStop; } };
 }
 
 /** runner: a vehicle crosses from `from` to `to` in `dur` seconds, again every `every` seconds; out of sight between runs.

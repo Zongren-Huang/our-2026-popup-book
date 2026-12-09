@@ -20,6 +20,7 @@ updated: 2026-12-09
 | Session 2 | Two pages now: a shell with page tabs and captions, and scene 2 (Lake Geneva) |
 | Session 3 | Three pages: scene 3 (Japan) added. George's decision: the gift is BOTH the clickable book and a video; the clickable book comes first |
 | Session 4 | George: one scene shows one setting, and things move all the time. The reference was studied again. The book is now 8 pages, one place for each page, with a moving camera |
+| Session 5 | George: the places of one day belong on one connected map in one well; the camera travels between them. A new well opens only for a new outing. The book is now 5 pages |
 | What is open | See "Open points" |
 
 ## Files
@@ -28,10 +29,10 @@ updated: 2026-12-09
 |---|---|
 | `Director Plan - Questions for George.md` | George's answers: the events, peaks, looks, gift date |
 | `Reference Study - Camera and Elements.md` | What the reference video does with the camera and its elements, and the 7 rules that we took from it |
-| `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2, to `?p=8`) |
-| `book/scene1.js` | 5月1日. It builds one place: 串店 (page 1), 网吧 (page 2) or KTV (page 3) |
-| `book/scene2.js` | Lake Geneva. It builds one place: the lake (page 4) or the cabin (page 5) |
-| `book/scene3.js` | Japan. It builds one place: 伊豆 (page 6), 镰仓 (page 7) or 东京 (page 8) |
+| `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2, to `?p=5`) |
+| `book/scene1.js` | 5月1日, page 1. One map: 串店, 网吧 and KTV in a row on one street. The two walk from one to the next and the camera goes with them |
+| `book/scene2.js` | Lake Geneva, page 2. One map: the two ride the jet ski, come in to the dock and walk to the cabin |
+| `book/scene3.js` | Japan. It builds one place: 伊豆 (page 3), 镰仓 (page 4) or 东京 (page 5). Three wells: three days in three cities |
 | `book/shell.js` | The list of pages (`PAGES`: file, place, caption), the paper table with the well, the red route and the tag, the two page tabs (also the arrow keys) |
 | `book/film.js` | The camera (table, dive, a loop of shots, rise) and the movers: `walker`, `runner`, `drifter`, `poppers`, `blinker` |
 | `book/figures.js` | Cuts the figures out of the sheet. All 8 views. Every scene imports it |
@@ -121,3 +122,15 @@ updated: 2026-12-09
 | Checked | All 8 pages load with no page error, all sets = 1 by `__sets()`. Left arrow key 5 to 4 with the table and the route. NOT CHECKED: the tabs by mouse, click to fold on the new pages, the speed on 曲奇's laptop (`roam: true` prints all cards at full quality) |
 | Changed by this | The KTV sofa and table moved to the side (they hid the two). The printed wake of the jet ski is off (the jet ski moves) |
 | What broke | A long shell here-document with JS quotes did not run; the tail was written to a file and joined |
+
+### 2026-12-09, session 5
+
+| What | Result |
+|---|---|
+| George's point | Things done on one day in one area are one map in one well. The camera moves from one place to the next. The same day does not open in a second well |
+| The rule now | One well = one outing. Inside it the camera shows one place at a time (never all of them in one frame) and travels with the two. This corrects session 4, which gave each place its own well |
+| 5月1日 (page 1) | 串店, 网吧 and KTV stand in a row on one street (the 网吧 and the KTV moved, so no place hides another). The two meet at the table, walk to the 网吧, walk to the KTV, the kiss and the hearts. The 网吧 and the KTV rise as the two come. After the story the camera loops at the KTV |
+| Lake Geneva (page 2) | The two ride the loop for 28 s, the jet ski comes in beside the dock, they walk along the path to the pot. The cabin rises as they come ashore; the dusk comes as they walk |
+| Japan (pages 3 to 5) | Not changed: three wells. George has not said if the trip is one map |
+| `film.js` | A shot can wait (`until`) and name the caption (`cap`). `loopFrom`: the loop after the story. `walker` has `stops` (it waits at a point of its path until a condition) |
+| Checked | Page 1 watched at 11 s, 31 s, 37 s and 63 s of the story: each place alone in the frame, the caption follows. Page 2 watched at 38 s and 47 s. Right arrow key 2 to 3. NOT CHECKED: click to fold and the story after it, pages 4 and 5 after this change (their code is the same), the speed on 曲奇's laptop |
