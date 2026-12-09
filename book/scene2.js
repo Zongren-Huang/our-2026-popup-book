@@ -23,7 +23,10 @@ import { imageCard } from 'papercraft/lib/paperkit-3d.js';
 import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness } from 'papercraft/templates/popup-3d/harness.js';
 import { FIG } from './figures.js';
-import { mountShell } from './shell.js';
+import { mountShell, PAGE } from './shell.js';
+import { createFilm, walker, runner, drifter, poppers, blinker } from './film.js';
+
+const PLACE = PAGE.place;      // one place on one page
 
 const C = {
   ground: '#d3d2ae', w1: '#c3c897', w2: '#d9d0a4', w3: '#b9c49a', sand: '#ecdcb8', path: '#efe4c8',
@@ -39,7 +42,8 @@ const D = P2.draw2, PI = Math.PI;
 const rnd = P2.rng(627);
 const between = (a, b) => a + rnd() * (b - a);
 
-const H = createHarness({ ground: C.ground, mood: 'golden', autoOpen: false,
+const H = createHarness({ ground: C.ground, mood: 'golden', autoOpen: false, roam: true, crossTurn: 40,
+  lens: { focusBand: 0.4, ramp: 0.5, maxBlur: 11 },
   view: { pitch: 47, dist: 52, target: [1.6, 1.5, -4.2] }, bounds: { x0: -52, x1: 52, z0: -50, z1: 30 } });
 const SETS = { shore: [], lake: [], cabin: [], dinner: [] };
 let SET = 'shore';
@@ -79,10 +83,12 @@ H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts, water
   water(LAKE, { colors: [C.water, C.deep], rim: null, flow: 0.25, markColor: 'rgba(246,240,222,0.75)', foam: 'rgba(246,240,222,0.8)' });
   // the jet ski's wake: two pale spreading lines behind it and a churned patch
   g.lineCap = 'round';
+  if (0) {      // the wake is not printed: the jet ski moves now
   for (const s of [-1, 1]) { g.strokeStyle = P2.rgba(C.foam, 0.8); g.lineWidth = 0.22 * ppu; g.beginPath();
     g.moveTo(X(JET[0] + 2.4), Z(JET[1] + 0.2)); g.quadraticCurveTo(X(JET[0] + 6), Z(JET[1] + s * 0.9 - 0.4), X(JET[0] + 10.5), Z(JET[1] + s * 2.4 - 1.6)); g.stroke(); }
   for (let k = 0; k < 46; k++) { const t = r(), x = JET[0] + 2.2 + t * 8, z = JET[1] - t * 1.4 + (r() - 0.5) * (0.6 + t * 3.2);
     g.fillStyle = P2.rgba(C.foam, 0.75 - t * 0.4); g.beginPath(); g.ellipse(X(x), Z(z), (0.16 + r() * 0.2) * ppu, (0.1 + r() * 0.1) * ppu, 0, 0, 7); g.fill(); }
+  }
   // the dock: planks over the water, a darker edge on the shade side
   const dq = [dock(-1.2, -DOCKW), dock(DOCKL, -DOCKW), dock(DOCKL, DOCKW), dock(-1.2, DOCKW)];
   g.fillStyle = P2.rgba('#2c4a55', 0.28); g.beginPath(); dq.forEach(([x, z], i) => (i ? g.lineTo(X(x + 0.35), Z(z + 0.4)) : g.moveTo(X(x + 0.35), Z(z + 0.4)))); g.closePath(); g.fill();
@@ -91,6 +97,7 @@ H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts, water
   for (let t = -0.7; t < DOCKL; t += 0.62) { const a = dock(t, -DOCKW), b = dock(t, DOCKW); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); }
   // the path from the dock to the cabin door
   torn(bandOf(PATH, 1.15), C.path); line(PATH, 0.45, P2.rgba('#fbf3df', 0.5));
+  if (PLACE === 'cabin') {
   // cabin floor: warm planks, and the rug under the low table
   const floor = [room(W1 + 0.5, -0.4), room(-0.4, -0.4), room(-0.4, W2 + 0.4), room(W1 + 0.5, W2 + 0.4)];
   torn(floor, '#d9b386');
@@ -104,6 +111,7 @@ H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts, water
   g.strokeStyle = P2.rgba(C.cream, 0.75); g.lineWidth = 0.11 * ppu;
   for (const k of [-1.25, 1.35]) { g.beginPath(); g.moveTo(X(mx - 3.9), Z(mz + k)); g.lineTo(X(mx + 4.1), Z(mz + k - 0.2)); g.stroke(); }
   for (let k = -3; k <= 3; k++) { g.fillStyle = P2.rgba(C.gold, 0.8); g.beginPath(); g.ellipse(X(mx + k * 1.15), Z(mz + 0.05), 0.2 * ppu, 0.2 * ppu, 0, 0, 7); g.fill(); }
+  }
   // a beach towel by the dock
   torn([[-8.6, 0.6], [-5.4, 0.2], [-5.1, 2.0], [-8.3, 2.4]], '#f0c9a0', 'rgba(255,248,230,0.8)');
   g.strokeStyle = P2.rgba(C.coral, 0.75); g.lineWidth = 0.22 * ppu; for (const k of [0.45, 1.0, 1.55]) { g.beginPath(); g.moveTo(X(-8.5), Z(0.6 + k)); g.lineTo(X(-5.25), Z(0.2 + k)); g.stroke(); }
@@ -303,9 +311,11 @@ const K = {
 SET = 'shore';
 [[-30, -33.5, 12, 3.6, '#8fa58a'], [-18, -34.5, 11, 4.4, '#9aa890'], [-7, -33.5, 10, 3.4, '#86a08c'], [-41, -34.5, 11, 4.0, '#94a68c']]
   .forEach(([x, z, w, h, col]) => popup(...K.farShore(w, h, col), { x, z, yaw: 0, res: 0.7 }));
-for (const [x, z, s] of [[7.2, -24.5, 1.05], [11.5, -21.5, 0.95], [19.5, -19.5, 1.1], [23.2, -10.5, 1], [-20.5, 6.8, 1.1], [-9.5, 9.6, 1.15], [3.4, 9.4, 1.05], [16.5, 8.6, 1.1], [24, 3.5, 1], [5.6, -18.2, 0.85]])
+// nothing tall stands between the reader and this page's place
+const FOCUS = { lake: [-21, -11.5], cabin: [10.8, -7.5] }[PLACE], clear = ([x, z]) => !(z > FOCUS[1] && Math.abs(x - FOCUS[0]) < 14);
+for (const [x, z, s] of [[7.2, -24.5, 1.05], [11.5, -21.5, 0.95], [19.5, -19.5, 1.1], [23.2, -10.5, 1], [-20.5, 6.8, 1.1], [-9.5, 9.6, 1.15], [3.4, 9.4, 1.05], [16.5, 8.6, 1.1], [24, 3.5, 1], [5.6, -18.2, 0.85]].filter(clear))
   popup(...K.pine(), { x, z, cross: true, sway: 0.4, scale: s });
-for (const [x, z, s] of [[15.6, -22.5, 1], [-15.2, 4.6, 1.05], [21.5, -3.4, 0.95], [9.5, 6.4, 1.05], [-3.2, 11.4, 1.15]])
+for (const [x, z, s] of [[15.6, -22.5, 1], [-15.2, 4.6, 1.05], [21.5, -3.4, 0.95], [9.5, 6.4, 1.05], [-3.2, 11.4, 1.15]].filter(clear))
   popup(...K.tree(), { x, z, cross: true, sway: 0.5, scale: s });
 for (const [x, z] of [[1.6, -10.4], [-10.6, 3.4], [6.2, 2.0], [20.4, 0.6], [-1.6, 5.6], [13.6, 3.6], [8.2, -19.6], [-24.6, 8.4]]) popup(...K.bush(), { x, z });
 for (const [x, z] of [[-1.2, -12.6], [-9.2, -1.2], [-17.6, 2.6], [4.2, -21.4], [12.8, 6.2], [-4.6, 2.6]]) popup(...K.rock(), { x, z });
@@ -316,69 +326,100 @@ popup(...K.lounge(C.coral), { x: -11.4, z: 5.2 }); popup(...K.lounge(C.teal), { 
 popup(...K.cooler(), { x: -4.4, z: 0.9 });
 popup(...K.kayak('#e9a23a'), { x: -15.4, z: 1.6 });
 H.glowing(popup(...K.firepit(), { x: 0.8, z: 3.6 }).group); H.lamp(0.8, 1.6, 3.9, 0.8, 7);
-for (const [x, z] of [[4.4, -7.4], [8.6, 0.2]]) { H.glowing(popup(...K.lightPole(), { x, z, sway: 0.2 }).group); H.lamp(x, 4.0, z + 0.3, 0.7, 7); }
+for (const [x, z] of [[4.4, -7.4], [8.6, 0.2]].filter(clear)) { H.glowing(popup(...K.lightPole(), { x, z, sway: 0.2 }).group); H.lamp(x, 4.0, z + 0.3, 0.7, 7); }
 
-// ---- set 2: the lake (the jet ski rises last) ---------------------------------------------------------------------------
+// ---- the lake: boats, buoys, the dock, ducks (on both pages) -------------------------------------------------------------
 SET = 'lake';
-popup(...K.sailboat(C.coral), { x: -24.5, z: -22.5, scale: 1.1 }); popup(...K.sailboat(C.gold), { x: -8.5, z: -25.5 });
+drifter(H, popup(...K.sailboat(C.coral), { x: -24.5, z: -22.5, scale: 1.1 }), { dx: 4, dz: 1, period: 24, bob: 0.08, roll: 0.05 });
+drifter(H, popup(...K.sailboat(C.gold), { x: -8.5, z: -25.5 }), { dx: 3, dz: 0.8, period: 30, bob: 0.08, roll: 0.05, phase: 2 });
 for (const [x, z] of [[-18.5, -13.5], [-3.6, -18.4], [-25.5, -4.6]]) popup(...K.buoy(), { x, z, sway: 0.3 });
 for (const [t, s] of [[1.2, -1], [1.2, 1], [4.6, -1], [4.6, 1], [8.2, -1], [8.2, 1]]) { const [x, z] = dock(t, s * (DOCKW + 0.1)); popup(...K.post(), { x, z }); }
-{ const [x, z] = dock(6.6, 2.6); popup(...K.jetski(C.teal), { x, z, scale: 0.85 }); }                  // a second one, tied to the dock
+{ const [x, z] = dock(6.6, 2.6); popup(...K.jetski(C.teal), { x, z, scale: 0.85 }); }                  // one tied to the dock
 const DUCKS = [popup(...K.duck(), { x: -6.4, z: -15.6, yaw: 0.3 }), popup(...K.duck(), { x: -4.8, z: -14.4, yaw: -0.2, scale: 0.85 })];
-// the two of them on one jet ski: he drives, she sits behind (side views, both facing the way they go)
-person('georgeSide', JET[0] - 0.35, JET[1] - 0.3, { height: 3.9 }); person('cookieSide', JET[0] + 1.05, JET[1] - 0.25, { height: 3.9 });
-popup(...K.jetski(C.coral), { x: JET[0], z: JET[1] + 0.25, yaw: 0, order: -99 });
 
-// ---- set 3: the cabin ------------------------------------------------------------------------------------------------
-SET = 'cabin';
-const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
-H.glowing(popup(...K.wallA(), { x: c1[0], z: c1[1], yaw: Y1 }).group);
-H.glowing(popup(...K.wallB(), { x: c2[0], z: c2[1], yaw: Y2 }).group);
-const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
-at(11.2, 1.3, K.plant()); at(0.9, 7.6, K.bags());
-{ const h = at(11.0, 4.4, K.floorLamp()); H.glowing(h.group); const [x, z] = room(11.0, 4.4); H.lamp(x, 3.8, z + 0.4, 0.9, 8); }
-
-// ---- set 4: dinner and the film ------------------------------------------------------------------------------------------
-SET = 'dinner';
-{ const h = at(2.6, 1.7, K.tv()); H.glowing(h.group); const [x, z] = room(2.6, 1.7); H.lamp(x, 2.6, z + 0.8, 0.6, 6); }
-{ const [gx, gz] = room(3.9, 5.4), [cx, cz] = room(8.1, 5.9); person('george34', gx, gz); person('cookie34', cx, cz, { flip: true }); }
-const POT = room(6.0, 6.5);
-const pot = popup(...K.hotpot(), { x: POT[0], z: POT[1] }); H.glowing(pot.group);
-at(4.4, 8.3, K.cushion(C.teal)); at(7.6, 8.5, K.cushion(C.gold));
-
-// ---- life: birds over the lake, a few leaves, steam over the pot, two ducks ---------------------------------------------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 27, wind: [0.9, 0.3] });
+const mid = (a, b, y = 2.3) => () => { const p = a.pos(), q = b.pos(); return [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2]; };
+let WIDE, SHOTS;
+
+if (PLACE === 'lake') {
+  // the two of them on one jet ski: he drives, she sits behind. It rides a slow loop on the lake and turns at each end
+  const LOOP = [-21, -11.5, 6.5, 2.6];                 // centre x, z; half width, half depth
+  const parts = [[person('georgeSide', JET[0] - 0.35, JET[1] - 0.3, { height: 3.9 }), -0.35, -0.3], [person('cookieSide', JET[0] + 1.05, JET[1] - 0.25, { height: 3.9 }), 1.05, -0.25],
+    [popup(...K.jetski(C.coral), { x: JET[0], z: JET[1] + 0.25, yaw: 0, order: -99 }), 0, 0.25]].map(([h, ox, oz]) => ({ h, ox, oz, y0: h.group.position.y, yaw0: h.group.rotation.y }));
+  let jx = LOOP[0] + LOOP[2], jz = LOOP[1], turn = 0;
+  const place = (t) => { const f = Math.cos(turn);
+    for (const { h, ox, oz, y0, yaw0 } of parts) { h.group.position.set(jx + ox * f, y0 + 0.05 * Math.sin(t * 3.1), jz + oz); h.group.rotation.y = yaw0 + turn; h.group.rotation.z = 0.03 * Math.sin(t * 2.3); } };
+  place(0);
+  H.onStep((t, dt) => { const h0 = parts[2].h;
+    if (!(h0.p > 0.9 && (h0.open || h0.pending))) return;
+    const th = t * 0.3; jx = LOOP[0] + LOOP[2] * Math.cos(th); jz = LOOP[1] + LOOP[3] * Math.sin(th);
+    const want = Math.sin(th) > 0 ? 0 : Math.PI; turn += Math.max(-dt * 5, Math.min(dt * 5, want - turn));      // the art faces left
+    place(t); });
+  const jet = { pos: () => [jx, jz] };
+  WIDE = { t: [-13, 1.5, -9], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
+  SHOTS = [
+    { dur: 5, t: [-13, 2, -9], az: -4, pitch: 34, dist: 56, band: 0.42, blur: 10 },                // the lake and the shore
+    { dur: 9, t: mid(jet, jet, 2), az: 6, pitch: 18, dist: 30, band: 0.3, blur: 12 },              // close: beside the jet ski
+    { dur: 7, t: [-16, 2.5, -19], az: -8, pitch: 23, dist: 46, band: 0.36, blur: 11 },             // the sailboats and the far shore
+    { dur: 8, t: mid(jet, jet, 1.8), az: -3, pitch: 26, dist: 36, band: 0.32, blur: 12 },          // back to the two
+    { dur: 8, t: [-11, 2, -8], az: 8, pitch: 40, dist: 62, band: 0.46, blur: 9 },                  // crane up: all of it
+  ];
+}
+
+if (PLACE === 'cabin') {
+  SET = 'cabin';
+  const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
+  H.glowing(popup(...K.wallA(), { x: c1[0], z: c1[1], yaw: Y1 }).group);
+  H.glowing(popup(...K.wallB(), { x: c2[0], z: c2[1], yaw: Y2 }).group);
+  const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
+  at(11.2, 1.3, K.plant()); at(0.9, 7.6, K.bags());
+  { const h = at(11.0, 4.4, K.floorLamp()); H.glowing(h.group); const [x, z] = room(11.0, 4.4); H.lamp(x, 3.8, z + 0.4, 0.9, 8); }
+  SET = 'dinner';
+  { const h = at(2.6, 1.7, K.tv()); H.glowing(h.group); blinker(H, h.group, { period: 1.7, lo: 0.55, hi: 1.4 }); const [x, z] = room(2.6, 1.7); H.lamp(x, 2.6, z + 0.8, 0.6, 6); }   // the film flickers
+  // the two walk in to the pot, one from each side
+  const G = room(3.9, 5.4), Cq = room(8.1, 5.9);
+  const g = person('george34', G[0], G[1]), c = person('cookie34', Cq[0], Cq[1], { flip: true });
+  const wg = walker(H, g, { path: [room(1.5, 9.6), room(2.6, 7.4), G], faces: 1, once: true, delay: 1.2, speed: 1.8, endFace: 1 });
+  const wc = walker(H, c, { path: [room(11.2, 9.4), room(9.8, 7.6), Cq], faces: -1, once: true, delay: 1.8, speed: 1.8, endFace: -1 });
+  const POT = room(6.0, 6.5);
+  const pot = popup(...K.hotpot(), { x: POT[0], z: POT[1] }); H.glowing(pot.group);
+  at(4.4, 8.3, K.cushion(C.teal)); at(7.6, 8.5, K.cushion(C.gold));
+  life.puffs({ at: [{ object: pot.group, offset: [0, 2.4, 0] }], perEmitter: 4, life: 3.6, rise: 0.4, size: [0.16, 0.34], colors: ['#f6eedc', '#efe4cc'], night: 1 });
+  let dusk = -1;                        // the evening follows the cabin: up = dusk, folded = day again
+  const cabinUp = () => SETS.cabin.reduce((t, h) => t + h.p, 0) / SETS.cabin.length;
+  H.onStep((t, dt) => { const want = cabinUp() > 0.5 ? 1 : 0, k = dusk < 0 ? 0 : Math.max(0, Math.min(1, dusk + Math.sign(want - dusk) * dt / 2.2));
+    if (k !== dusk) { dusk = k; const e = k * k * (3 - 2 * k); H.mixMood('golden', 'dusk', e); life.setNight(e * 0.5); } });
+  WIDE = { t: [9, 1.5, -8], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
+  SHOTS = [
+    { dur: 5, t: [10, 2.5, -8], az: 3, pitch: 33, dist: 54, band: 0.42, blur: 10 },                // the cabin by the lake
+    { dur: 9, t: mid(wg, wc, 2.3), az: -6, pitch: 19, dist: 28, band: 0.3, blur: 12 },             // close: the two at the pot
+    { dur: 7, t: [9, 3, -10.5], az: 8, pitch: 23, dist: 40, band: 0.36, blur: 11 },                // the film on the wall
+    { dur: 7, t: mid(wg, wc, 2.1), az: 4, pitch: 26, dist: 33, band: 0.32, blur: 12 },             // back to the pot
+    { dur: 8, t: [6, 2, -7], az: -9, pitch: 39, dist: 60, band: 0.46, blur: 9 },                   // crane up: the lake outside
+  ];
+}
 life.fallers({ count: 22, cut: 'leaf', colors: [C.leafL, C.leafG, C.leaf], size: [0.18, 0.26], land: 9 });
 life.flock({ size: 5, height: 3.4, colors: ['#f6f1e6', '#e9e2d4'] });
-life.puffs({ at: [{ object: pot.group, offset: [0, 2.4, 0] }], perEmitter: 4, life: 3.6, rise: 0.4, size: [0.16, 0.34], colors: ['#f6eedc', '#efe4cc'], night: 1 });
 life.cloudShadows({ count: 2, alpha: 0.1 });
 for (const d of DUCKS) life.critter(d.group, { behaviour: 'float', roam: 0.5 });
 life.reset(H.target);
 H.onStep((t, dt) => { life.update(dt, H.target); });
 H.onRestart(() => life.reset(H.target));
 
-// ---- the order of the day: shore, lake, cabin, dinner; the light goes from golden hour to dusk as the cabin rises --------
-H.spots.jet = JET; H.spots.pot = POT;
-const ORDER = [['shore', 0, 1.3], ['lake', 1.3, 1.5], ['cabin', 3.9, 0.8], ['dinner', 5.3, 1.0]];   // set, start (s), spread (s)
-let opened = false, openedAt = 0, dusk = -1;
-function openAll() { opened = true; openedAt = H.time ?? 0;
+// ---- the page plays: the cards rise as the camera dives; a click folds and raises them again ---------------------------------
+const ORDER = PLACE === 'lake' ? [['shore', 0, 1.3], ['lake', 0.8, 1.4]] : [['shore', 0, 1.2], ['lake', 0.4, 1.0], ['cabin', 1.2, 0.8], ['dinner', 1.8, 0.8]];   // set, start (s), spread (s)
+function openAll() {
   for (const [set, t0, spread] of ORDER) { const hs = SETS[set].slice().sort((a, b) => a.order - b.order);
     hs.forEach((h, i) => H.fold(h, true, t0 + (i / Math.max(1, hs.length - 1)) * spread)); } }
-function closeAll() { opened = false;
-  const T = 2.4;
-  for (const [set, t0, spread] of ORDER) { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
-    hs.forEach((h, i) => H.fold(h, false, Math.max(0, T - (t0 + spread) * 0.33) + (i / Math.max(1, hs.length - 1)) * spread * 0.33)); } }
-const cabinUp = () => SETS.cabin.reduce((t, h) => t + h.p, 0) / SETS.cabin.length;      // 0 flat .. 1 standing
-H.onStep((t, dt) => {                 // the evening follows the cabin: up = dusk, folded = day again
-  const want = cabinUp() > 0.5 ? 1 : 0, k = dusk < 0 ? 0 : Math.max(0, Math.min(1, dusk + Math.sign(want - dusk) * dt / 2.2));
-  if (k !== dusk) { dusk = k; const e = k * k * (3 - 2 * k); H.mixMood('golden', 'dusk', e); life.setNight(e * 0.5); }
-});
+function closeAll() {
+  ORDER.forEach(([set, , spread], n) => { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
+    hs.forEach((h, i) => H.fold(h, false, (ORDER.length - 1 - n) * 0.25 + (i / Math.max(1, hs.length - 1)) * spread * 0.6)); }); }
 H.cue(0, () => { for (const h of H.hinges) H.fold(h, false, 0); });
-H.cue(0.3, openAll);
-window.__sets = () => Object.fromEntries(Object.entries(SETS).map(([k, hs]) => [k, +(hs.reduce((t, h) => t + h.p, 0) / hs.length).toFixed(2)]));
+const film = createFilm(H, { wide: WIDE, shots: SHOTS, open: openAll, close: closeAll });
+window.__sets = () => Object.fromEntries(Object.entries(SETS).filter(([, hs]) => hs.length).map(([k, hs]) => [k, +(hs.reduce((t, h) => t + h.p, 0) / hs.length).toFixed(2)]));
+window.__film = () => film.state;
 H.start();
-mountShell({ page: 2, close: () => { if (opened) closeAll(); return 2600; } });
-// one click folds the page flat, the next one opens it again (a drag only looks around)
+mountShell({ close: () => film.leave() });
 let press = null;
 H.renderer.domElement.addEventListener('pointerdown', (e) => { press = [e.clientX, e.clientY]; });
-addEventListener('pointerup', (e) => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 6) (opened ? closeAll : openAll)(); press = null; });
+addEventListener('pointerup', (e) => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 6) film.toggle(); press = null; });

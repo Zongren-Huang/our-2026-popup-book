@@ -1,7 +1,7 @@
 ---
 project: 《2026 的我们》 pop-up book
 origin: Claude (status note). George's answers are in "Director Plan - Questions for George"
-updated: 2026-12-01
+updated: 2026-12-09
 ---
 
 # 00 Start Here
@@ -19,6 +19,7 @@ updated: 2026-12-01
 | What the change solved | Paper material, layered prints, dusk light, tilt-shift lens. George's figures are in the scene |
 | Session 2 | Two pages now: a shell with page tabs and captions, and scene 2 (Lake Geneva) |
 | Session 3 | Three pages: scene 3 (Japan) added. George's decision: the gift is BOTH the clickable book and a video; the clickable book comes first |
+| Session 4 | George: one scene shows one setting, and things move all the time. The reference was studied again. The book is now 8 pages, one place for each page, with a moving camera |
 | What is open | See "Open points" |
 
 ## Files
@@ -26,11 +27,13 @@ updated: 2026-12-01
 | File | What it is |
 |---|---|
 | `Director Plan - Questions for George.md` | George's answers: the events, peaks, looks, gift date |
-| `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2) |
-| `book/scene1.js` | Scene 1, 5月1日, on the kit |
-| `book/scene2.js` | Scene 2, Lake Geneva, on the kit |
-| `book/scene3.js` | Scene 3, Japan (伊豆, 镰仓, 东京), on the kit |
-| `book/shell.js` | The list of pages, the caption strip, the two page tabs (also the arrow keys) |
+| `Reference Study - Camera and Elements.md` | What the reference video does with the camera and its elements, and the 7 rules that we took from it |
+| `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2, to `?p=8`) |
+| `book/scene1.js` | 5月1日. It builds one place: 串店 (page 1), 网吧 (page 2) or KTV (page 3) |
+| `book/scene2.js` | Lake Geneva. It builds one place: the lake (page 4) or the cabin (page 5) |
+| `book/scene3.js` | Japan. It builds one place: 伊豆 (page 6), 镰仓 (page 7) or 东京 (page 8) |
+| `book/shell.js` | The list of pages (`PAGES`: file, place, caption), the paper table with the well, the red route and the tag, the two page tabs (also the arrow keys) |
+| `book/film.js` | The camera (table, dive, a loop of shots, rise) and the movers: `walker`, `runner`, `drifter`, `poppers`, `blinker` |
 | `book/figures.js` | Cuts the figures out of the sheet. All 8 views. Every scene imports it |
 | `book/figures/sheet.jpeg` | Copy of George's figure sheet. The scene cuts the figures out when it loads |
 | `figure_references.jpeg` | George's figure sheet (source) |
@@ -52,9 +55,10 @@ updated: 2026-12-01
 
 | Point | Status |
 |---|---|
-| Book frame and page turn | NOT DONE. The kit shows a world from inside, with no page edge |
 | Scene 2, Lake Geneva | BUILT, first pass. George has not seen it. Details are guesses: cabin look, a blue car, the film on the TV, kayak, fire pit |
-| Page turn | Now: the world folds flat, then the next page loads. No paper page edge yet |
+| Page turn | Now: the camera rises to a paper table, the table slides along a red route, the next page loads. The next well shows only the ground colour of its page, not its scene |
+| Poses | The sheet has 8 standing views. The two walk (hop), turn and stand. NOT POSSIBLE with this art: sit, hold hands, ride with bent legs, "she held my face" |
+| Shots | All camera numbers are first values. George has not seen them. Debug: `?p=N&key=K` holds shot K, `key=-1` holds the table |
 | Scene 3, Japan | BUILT, first pass. George has not seen it. Guesses: the inn, the outdoor pool, Fuji, the tram, the Buddha and torii, the shop, the room's look, the city outside |
 | Scenes 4 and later (Shanghai and 成都, the hard moment, LA, birthdays, Orlando, Thanksgiving, Christmas, the last question) | NOT DONE |
 | The video | NOT STARTED, by George's order ("just make the clicking thing first"). Playwright and ffmpeg are installed on his PC for the kit's `capture.py`; it has not been run |
@@ -104,3 +108,16 @@ updated: 2026-12-01
 | Limit | "She held my face" is NOT shown: there is no such pose on the figure sheet. The two stand close, face to face |
 | Installed on the PC | `pip install playwright`, `winget install Gyan.FFmpeg` (both free), for the video later |
 
+
+### 2026-12-09, session 4
+
+| What | Result |
+|---|---|
+| George's two points | One scene shows one setting. Things move all the time |
+| Study of the reference | `Reference Study - Camera and Elements.md`. The video and its frames are not in this repository |
+| One place for each page | 8 pages: 串店, 网吧, KTV, the lake, the cabin, 伊豆, 镰仓, 东京. A scene file builds only the place of its page. Tall street pieces between the reader and the place are left out |
+| Camera (`film.js`) | 5 beats: table (1.5 s), dive (3.6 s, the cards rise), a loop of 5 shots (close and wide in turn, each one slow move), rise, slide. In close shots the two are about 30 % of the frame height (by eye, from screenshots) |
+| Movement | The two walk in and meet (hop, roll, flip). 伊豆: they walk beside the pool, clouds pass Fuji. 镰仓: the tram comes, waits and goes, the crossing blinks, boats drift. 东京: taxis, small hearts when the two meet, day to dusk. The lake: the jet ski rides a loop with the two on it. The cabin: the film flickers, steam, day to dusk. 5月1日: a scooter passes, grill smoke, screens flicker, hearts at the KTV |
+| Checked | All 8 pages load with no page error, all sets = 1 by `__sets()`. Left arrow key 5 to 4 with the table and the route. NOT CHECKED: the tabs by mouse, click to fold on the new pages, the speed on 曲奇's laptop (`roam: true` prints all cards at full quality) |
+| Changed by this | The KTV sofa and table moved to the side (they hid the two). The printed wake of the jet ski is off (the jet ski moves) |
+| What broke | A long shell here-document with JS quotes did not run; the tail was written to a file and joined |

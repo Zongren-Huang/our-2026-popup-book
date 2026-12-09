@@ -1,20 +1,21 @@
-// 《2026 的我们》 scene 3: Japan. 伊豆 and its 温泉, 镰仓 with beer and 海鲜丼, then the hotel room in Tokyo where she said it first.
-// Origin: Claude, built on the papercraft kit (harness.js as it is). All pieces here are written for this scene.
+// 《2026 的我们》 Japan: three pages from one file. 伊豆 and its 温泉; 镰仓 with beer and 海鲜丼; the hotel room in Tokyo where she said it first.
+// Origin: Claude, built on the papercraft kit (harness.js as it is). All pieces here are written for these scenes.
 // The two people are George's own figure art (figures.js), placed as cutouts with imageCard.
+// One page = one setting (Reference Study, rule 1): the page's `place` in shell.js says which of the three is built.
 //
 // PAPER SPEC
-// BRIEF    one trip, three places, read left to right and back to front: a hot spring under Fuji, a seaside town with a tram, a hotel room at night.
-//          Mood: travel-bright, then quiet and close. The last thing to rise is the two of them face to face, and one paper heart.
-// SUBJECT  伊豆 back left (the pool, the inn, Fuji); 镰仓 front left and middle (the tram, the 海鮮丼 shop, the sea, the Buddha behind a torii);
-//          东京 right (the room open to the reader, the city and the tower behind it).
+// BRIEF    one trip, three settings, one for each page: a hot spring under Fuji, a seaside town with a tram, a hotel room at night.
+//          Mood: travel-bright, then quiet and close. On the last page the two walk to each other, and paper hearts rise.
+// SUBJECT  伊豆: the pool, the inn, Fuji. 镰仓: the tram, the 海鮮丼 shop, the sea, the Buddha behind a torii. 东京: the room open to the reader, the city and the tower behind it.
 // STOCK    cardstock, quiet fibre (kit default); kraft backs.
 // PALETTE  ground #ddd6b6 (pale straw green) / sand #ecdcb8 / stone #c4bfb2; water #9ccbc6 (the spring) and #8fbcc0 / #6a9fa8 (the sea);
 //          lead family: vermilion #d9482f, maple #d2553f #e08a3a, tram green #4f8f6a, bronze #7fa08f; night: navy #27335c, pane #ffd27a; ink #3a2a20.
-// LIGHT    the kit's golden hour for 伊豆 and 镰仓; it blends to the kit's dusk as the Tokyo room rises (lit panes, the tower, the bedside lamp).
-// LENS     fov 26, pitch 47, dist 68: further back than scenes 1 and 2 (dist 52), because three places share this page; a wide sharp band.
+// LIGHT    the kit's golden hour for 伊豆 and 镰仓; 东京 blends to the kit's dusk as the room rises (lit panes, the tower, the bedside lamp).
+// LENS     fov 26; the camera is on a film (film.js): the table, a dive, slow shots that change between close and wide, and out again.
 // FORMAT   16:9 laptop first (her device).
-// GROUND   straw lawn with washes; stone paving round the spring; a rail line; sand and sea in the near left corner; carpet and a rug; a road with a crossing.
-// MOTION   hinge rise, set by set on cues: izu, kamakura, tokyo, then the confession.
+// GROUND   straw lawn with washes; stone paving round the spring; a rail line; sand and sea; carpet and a rug; a road with a crossing.
+// MOTION   hinge rise as the camera dives. The two walk (a hop for each step). 镰仓: the tram comes, waits and goes; the crossing blinks; a boat drifts.
+//          伊豆: clouds pass Fuji. 东京: a taxi passes; hearts pop when the two meet.
 // LIFE     maple leaves falling, steam over the spring, a flock, cloud shadows.
 // TYPES    card, cross (pines, maples, bamboo), drawn pieces for buildings, vehicles, furniture and props.
 // SOUND    the kit's flaps only.
@@ -24,7 +25,10 @@ import { imageCard } from 'papercraft/lib/paperkit-3d.js';
 import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness } from 'papercraft/templates/popup-3d/harness.js';
 import { FIG } from './figures.js';
-import { mountShell } from './shell.js';
+import { mountShell, PAGE } from './shell.js';
+import { createFilm, walker, runner, drifter, poppers, blinker } from './film.js';
+
+const PLACE = PAGE.place;                 // 'izu' | 'kamakura' | 'tokyo': the one setting of this page
 
 const C = {
   ground: '#ddd6b6', w1: '#cfd0a2', w2: '#e2d8b2', w3: '#c6cf9f', sand: '#ecdcb8', path: '#efe4c8', stone: '#c4bfb2', stoneD: '#9d988c',
@@ -43,10 +47,10 @@ const D = P2.draw2, PI = Math.PI;
 const rnd = P2.rng(1127);
 const between = (a, b) => a + rnd() * (b - a);
 
-const H = createHarness({ ground: C.ground, mood: 'golden', autoOpen: false, lens: { focusBand: 0.62, ramp: 0.5, maxBlur: 9 },   // a deep page: the whole trip stays readable
-  view: { pitch: 47, dist: 68, target: [3.4, 1.5, -13.8] }, bounds: { x0: -52, x1: 52, z0: -50, z1: 30 } });
-const SETS = { izu: [], kamakura: [], tokyo: [], confess: [] };
-let SET = 'izu';
+const H = createHarness({ ground: C.ground, mood: 'golden', autoOpen: false, roam: true, crossTurn: 40, lens: { focusBand: 0.4, ramp: 0.5, maxBlur: 11 },
+  view: { pitch: 47, dist: 68, target: { izu: [-12, 1.5, -19], kamakura: [-4, 1.5, -8], tokyo: [18, 1.5, -10] }[PLACE] }, bounds: { x0: -52, x1: 52, z0: -50, z1: 30 } });
+const SETS = { main: [], confess: [] };
+let SET = 'main';
 const popup = (pts, paint, o = {}) => { const h = H.popup(pts, paint, o); SETS[SET].push(h); return h; };
 
 // ---- helpers -----------------------------------------------------------------------------------------------------
@@ -74,7 +78,7 @@ const POOL = blob(1), PAVE = blob(1.34);
 // 镰仓: the rail line, the sea in the near left corner, the path from the spring down to the table
 const T0 = [-24, -10.5], T1 = [5.5, -9.2], TL = Math.hypot(T1[0] - T0[0], T1[1] - T0[1]), TD = [(T1[0] - T0[0]) / TL, (T1[1] - T0[1]) / TL];
 const track = (t, s) => [T0[0] + TD[0] * t - TD[1] * s, T0[1] + TD[1] * t + TD[0] * s];     // t along, s across
-const TYAW = -Math.atan2(TD[1], TD[0]);
+const TYAW = -Math.atan2(TD[1], TD[0]), R0 = -30, R1 = TL + 48;      // the rails' two ends, along the track
 const COAST = P2.pathLine([[-56, -5.5], [-30, -5], [-19, -3.6], [-14.5, 0.2], [-13.2, 5], [-14, 12], [-15, 30]]).pts;
 const SEA = [...COAST, [-56, 30]];
 const PATH = P2.pathLine([[-7.6, -14.6], [-7.2, -11.6], [-8.4, -7.6], [-7.6, -4.4], [-6.2, -2.4]]).pts;
@@ -83,37 +87,47 @@ const TABLE = [-5.6, -1.6];
 const CORNER = [16, -14], Y1 = 28 * PI / 180, Y2 = -52 * PI / 180, W1 = 11, W2 = 9;
 const dir1 = [-Math.cos(Y1), Math.sin(Y1)], dir2 = [Math.cos(Y2), -Math.sin(Y2)];
 const room = (a, b) => [CORNER[0] + dir1[0] * a + dir2[0] * b, CORNER[1] + dir1[1] * a + dir2[1] * b];
-const ROAD = [[11.5, 0.2], [30, -4.5], [30, 4.2], [13, 8.6]];
+const ROAD = [[-14, 6.7], [48, -9.1], [48, -0.4], [-14, 15.6]];
+const roadAt = (x) => [x, 11.1 - (x + 14) * 0.257];     // the middle of the road
 H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts, water }) => {
   const fillQ = (q, col) => { g.fillStyle = col; g.beginPath(); q.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill(); };
   washes([C.w1, C.w2, C.w1, C.w3, C.w2]);
+  if (PLACE === 'kamakura') {
   // the sea and its sand
   torn(bandOf(COAST, 2.8), C.sand);
   water(SEA, { colors: [C.water, C.deep], rim: null, flow: 0.25, markColor: 'rgba(246,240,222,0.75)', foam: 'rgba(246,240,222,0.8)' });
+  }
+  if (PLACE === 'izu') {
   // the spring: stone paving, then milky water
   torn(PAVE, C.stone, 'rgba(250,246,236,0.8)');
   for (let k = 0; k < 60; k++) { const a = r() * PI * 2, d = 1.06 + r() * 0.24, x = POOLC[0] + Math.cos(a) * 5.2 * d, z = POOLC[1] + Math.sin(a) * 3.1 * d;
     g.fillStyle = P2.rgba(r() < 0.5 ? C.stoneD : '#d6d1c4', 0.55); g.beginPath(); g.ellipse(X(x), Z(z), (0.3 + r() * 0.3) * ppu, (0.2 + r() * 0.2) * ppu, r() * 3, 0, 7); g.fill(); }
   water(POOL, { colors: [C.spring, C.springD], rim: null, flow: 0.08, markColor: 'rgba(250,250,240,0.7)', foam: 'rgba(250,250,240,0.85)' });
+  }
+  if (PLACE !== 'tokyo') {
   // the path down from the spring, over the rails, to the table
   torn(bandOf(PATH, 1.1), C.path); line(PATH, 0.4, P2.rgba('#fbf3df', 0.5));
-  // the rail line: ballast, sleepers, two rails
-  torn(bandOf([track(-2, 0), track(TL + 2, 0)], 1.7), '#cdc3ab');
+  }
+  if (PLACE === 'kamakura') {
+  // the rail line: ballast, sleepers, two rails; it runs off the page at each end
+  torn(bandOf([track(R0, 0), track(R1, 0)], 1.7), '#cdc3ab');
   g.lineCap = 'butt'; g.strokeStyle = P2.rgba(C.woodD, 0.7); g.lineWidth = 0.24 * ppu;
-  for (let t = -1.5; t < TL + 1.5; t += 0.85) { const a = track(t, -0.95), b = track(t, 0.95); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); }
+  for (let t = R0 + 0.5; t < R1 - 0.5; t += 0.85) { const a = track(t, -0.95), b = track(t, 0.95); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); }
   g.strokeStyle = C.steelD; g.lineWidth = 0.13 * ppu;
-  for (const s of [-0.55, 0.55]) { const a = track(-2, s), b = track(TL + 2, s); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); }
+  for (const s of [-0.55, 0.55]) { const a = track(R0, s), b = track(R1, s); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); }
   // where the path crosses the rails: boards between them
   { const t = (PATH.reduce((best, p) => { const tt = (p[0] - T0[0]) * TD[0] + (p[1] - T0[1]) * TD[1], dd = Math.abs((p[0] - T0[0]) * -TD[1] + (p[1] - T0[1]) * TD[0]); return dd < best[1] ? [tt, dd] : best; }, [0, 99]))[0];
     fillQ([track(t - 1.0, -1.0), track(t + 1.0, -1.0), track(t + 1.0, 1.0), track(t - 1.0, 1.0)], C.woodL);
     g.strokeStyle = C.steelD; for (const s of [-0.55, 0.55]) { const a = track(t - 1.0, s), b = track(t + 1.0, s); g.beginPath(); g.moveTo(X(a[0]), Z(a[1])); g.lineTo(X(b[0]), Z(b[1])); g.stroke(); } }
   // a picnic cloth under the table
   torn([[TABLE[0] - 3.6, TABLE[1] - 1.5], [TABLE[0] + 3.7, TABLE[1] - 1.7], [TABLE[0] + 3.9, TABLE[1] + 1.7], [TABLE[0] - 3.4, TABLE[1] + 1.9]], '#e9dcc0', 'rgba(255,250,236,0.8)');
+  }
+  if (PLACE === 'tokyo') {
   // the road in front of the hotel, with a zebra crossing
   torn(ROAD, C.road);
   g.save(); g.beginPath(); ROAD.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.clip();
   for (let k = 0; k < 7; k++) { const x = 17.2 + k * 1.05; fillQ([[x, -2.4 - k * 0.26], [x + 0.6, -2.55 - k * 0.26], [x + 1.3, 6.4 - k * 0.26], [x + 0.7, 6.55 - k * 0.26]], P2.rgba(C.cream, 0.85)); }
-  g.strokeStyle = P2.rgba(C.gold, 0.8); g.lineWidth = 0.14 * ppu; g.setLineDash([1.1 * ppu, 0.9 * ppu]); g.beginPath(); g.moveTo(X(25.4), Z(0.2)); g.lineTo(X(30), Z(-0.6)); g.stroke(); g.setLineDash([]);
+  g.strokeStyle = P2.rgba(C.gold, 0.8); g.lineWidth = 0.14 * ppu; g.setLineDash([1.1 * ppu, 0.9 * ppu]); g.beginPath(); g.moveTo(X(25.4), Z(roadAt(25.4)[1])); g.lineTo(X(48), Z(roadAt(48)[1])); g.moveTo(X(-14), Z(roadAt(-14)[1])); g.lineTo(X(16), Z(roadAt(16)[1])); g.stroke(); g.setLineDash([]);
   g.restore();
   // the room: carpet, and a rug where they stand
   const floor = [room(W1 + 0.5, -0.4), room(-0.4, -0.4), room(-0.4, W2 + 0.4), room(W1 + 0.5, W2 + 0.4)];
@@ -125,6 +139,7 @@ H.printGround(({ g, ppu, X, Z, rnd: r, washes, torn, bandOf, line, drifts, water
   torn([[mx - 3.6, mz - 1.5], [mx + 3.6, mz - 1.8], [mx + 3.9, mz + 1.6], [mx - 3.4, mz + 1.8]], C.rug, 'rgba(250,235,210,0.8)');
   g.strokeStyle = P2.rgba(C.cream, 0.7); g.lineWidth = 0.1 * ppu;
   for (const k of [-1.1, 1.15]) { g.beginPath(); g.moveTo(X(mx - 3.2), Z(mz + k)); g.lineTo(X(mx + 3.4), Z(mz + k - 0.25)); g.stroke(); }
+  }
   drifts((x, y) => { g.fillStyle = P2.rgba(r() < 0.6 ? '#b3b888' : '#f0e8c8', 0.6); g.beginPath(); g.ellipse(x, y, 1.6 + r() * 1.4, 1.1 + r(), r() * 3, 0, 7); g.fill(); }, { n: 5000 });
 });
 
@@ -372,90 +387,163 @@ const K = {
   }, { w: 1.7, h: 6.5, name: 'heart' }), (g) => { D.ell(g, -0.32, 6.02, 0.4, 0.4); D.ell(g, 0.32, 6.02, 0.4, 0.4); D.poly(g, [[-0.7, 5.9], [0.7, 5.9], [0, 5.05]]); }),
 };
 
-// ---- set 1: 伊豆 --------------------------------------------------------------------------------------------------------
-SET = 'izu';
-popup(...K.fuji(), { x: -21, z: -32.5, yaw: 0, res: 0.7 });
-[[-35, -33, 12, 3.4, '#8fa58a'], [-2, -33.5, 12, 3.8, '#9aa890'], [9, -34.5, 10, 3.2, '#86a08c']].forEach(([x, z, w, h, col]) => popup(...K.hill(w, h, col), { x, z, yaw: 0, res: 0.7 }));
-H.glowing(popup(...K.ryokan(), { x: -14.5, z: -26 }).group);
-popup(...K.fence(), { x: -17.2, z: -22.2 }); popup(...K.fence(), { x: -10.6, z: -22.4 });
-for (const [x, z, s] of [[-24, -24.5, 1.05], [-27.5, -17, 1], [-6, -28.5, 1.05], [-30, -9, 0.95], [-22.5, -30, 0.9]]) popup(...K.pine(), { x, z, cross: true, sway: 0.4, scale: s });
-for (const [x, z, s] of [[-21.6, -19.2, 1.05], [-3.6, -24.6, 1], [-25.5, -12.6, 0.95], [-8.4, -30.5, 1.05]]) popup(...K.tree(MAPLE), { x, z, cross: true, sway: 0.5, scale: s });
-popup(...K.bamboo(), { x: -20.6, z: -23.6, sway: 0.5 }); popup(...K.bamboo(), { x: -6.6, z: -21.8, sway: 0.5 });
-for (const [x, z] of [[-18.4, -19.4], [-14.2, -20.6], [-9.6, -19.8], [-19.6, -15.6], [-7.0, -18.4]]) popup(...K.rock(), { x, z });
-{ const h = popup(...K.lantern(), { x: -19.4, z: -13.4 }); H.glowing(h.group); H.lamp(-19.4, 2.0, -13.0, 0.7, 6); }
-popup(...K.bucket(), { x: -15.6, z: -13.2 });
-person('georgeFront', -6.9, -15.8); person('cookieFront', -4.7, -15.6);
+// pieces that move
+K.cloud = (w = 5) => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#f6f1e6'); D.ell(g, 0, 0.6, w * 0.5, 0.55); D.ell(g, -w * 0.2, 1.0, w * 0.22, 0.6); D.ell(g, w * 0.14, 1.15, w * 0.26, 0.75);
+  g.fillStyle = ink('#e6dfd0', 'print'); D.ell(g, 0, 0.42, w * 0.4, 0.22);
+}, { w: w * 1.1, h: 2.1, name: 'cloud' });
+K.miniHeart = (col) => withGlow(P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(col); D.ell(g, -0.26, 0.62, 0.33, 0.33); D.ell(g, 0.26, 0.62, 0.33, 0.33); D.poly(g, [[-0.57, 0.52], [0.57, 0.52], [0, -0.02]]);
+  g.fillStyle = ink('#f9c9bc', 'print'); D.ell(g, -0.3, 0.72, 0.1, 0.08);
+}, { w: 1.3, h: 1.0, name: 'miniHeart' }), (g) => { D.ell(g, -0.26, 0.62, 0.33, 0.33); D.ell(g, 0.26, 0.62, 0.33, 0.33); });
+K.house = (col, roof) => withGlow(P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(col); rr(g, -2.4, 0, 4.8, 3.0, 0.04);
+  g.fillStyle = ink(C.pane); rr(g, -1.8, 1.1, 1.2, 1.1, 0.03); rr(g, 0.7, 1.1, 1.2, 1.1, 0.03);
+  g.fillStyle = ink(C.woodD); rr(g, -0.45, 0, 0.9, 2.0, 0.03); rr(g, -2.4, 0, 4.8, 0.2, 0);
+  g.fillStyle = ink(roof); D.poly(g, [[-3.0, 3.0], [3.0, 3.0], [2.2, 4.3], [-2.2, 4.3]]); g.fillStyle = ink(P2.shade(roof, -0.25)); rr(g, -3.0, 3.0, 6.0, 0.14, 0);
+}, { w: 6.4, h: 4.5, name: 'house' }), (g) => { rr(g, -1.8, 1.1, 1.2, 1.1, 0.03); rr(g, 0.7, 1.1, 1.2, 1.1, 0.03); });
 
-// ---- set 2: 镰仓 --------------------------------------------------------------------------------------------------------
-SET = 'kamakura';
-popup(...K.buddha(), { x: 3.2, z: -22.5, scale: 1.25 });
-popup(...K.torii(), { x: 3.0, z: -16.2 });
-for (const [x, z, s] of [[-1.6, -20.5, 1], [8.2, -20.4, 0.95]]) popup(...K.tree(GREEN), { x, z, cross: true, sway: 0.5, scale: s });
-{ const [x, z] = track(11.5, 0); H.glowing(popup(...K.tram(), { x, z, yaw: TYAW }).group); }
-{ const [x, z] = track(24.4, 1.5); H.glowing(popup(...K.crossing(), { x, z }).group); }
-H.glowing(popup(...K.stall(), { x: -3.2, z: -6.4 }).group); H.lamp(-3.2, 2.4, -5.6, 0.7, 7);
-for (const [x, z] of [[-11.6, -6.4], [1.6, -5.2], [-1.2, 1.6], [-10.4, 2.2], [5.2, -1.2], [8.6, 2.6], [1.8, -12.6]]) popup(...K.bush([C.hyd, C.hydL]), { x, z });
-for (const [x, z] of [[3.6, 3.4], [-13.4, -7.6]]) popup(...K.rock(), { x, z });
-popup(...K.surfboard(C.coral), { x: -17.2, z: -1.6 }); popup(...K.surfboard(C.gold), { x: -16.2, z: -0.9, scale: 0.9 });
-popup(...K.sailboat(C.coral), { x: -27, z: 0.5 });
-person('george34', TABLE[0] - 2.1, TABLE[1] - 1.0); person('cookie34', TABLE[0] + 2.1, TABLE[1] - 0.6, { flip: true });
-popup(...K.feast(), { x: TABLE[0], z: TABLE[1] });
-
-// ---- set 3: 东京 --------------------------------------------------------------------------------------------------------
-SET = 'tokyo';
-[[9.5, -26.5, 3.6, 9.5, '#5b6a8a', 3], [13.6, -28, 4.2, 12.5, '#48587c', 7], [18.2, -26, 3.4, 8.5, '#66739a', 11], [27.4, -24.5, 4.0, 11, '#52628a', 13], [31, -21, 3.4, 8, '#5f6e94', 17]]
-  .forEach(([x, z, w, h, col, seed]) => H.glowing(popup(...K.tower(w, h, col, seed), { x, z, yaw: 0, res: 0.8 }).group));
-H.glowing(popup(...K.tokyoTower(), { x: 22.8, z: -24.5, scale: 0.9 }).group); H.lamp(22.8, 6, -24.6, 0.8, 9);
-const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
-H.glowing(popup(...K.wallA(), { x: c1[0], z: c1[1], yaw: Y1 }).group);
-H.glowing(popup(...K.wallB(), { x: c2[0], z: c2[1], yaw: Y2 }).group);
-const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
-at(7.6, 2.3, K.bed());
-{ const h = at(10.4, 3.7, K.nightstand()); H.glowing(h.group); const [x, z] = room(10.4, 3.7); H.lamp(x, 2.6, z + 0.5, 0.9, 8); }
-at(0.9, 7.7, K.bags());
-H.glowing(popup(...K.vending(), { x: 24.2, z: -4.6 }).group); H.lamp(24.2, 2.2, -4.0, 0.5, 5);
-H.glowing(popup(...K.taxi(), { x: 22.6, z: 2.4 }).group);
-{ const h = popup(...K.streetLamp(), { x: 14.2, z: 1.6 }); H.glowing(h.group); H.lamp(15.0, 4.2, 1.9, 0.7, 7); }
-
-// ---- set 4: the confession: face to face on the rug, she on the left, and the heart last ------------------------------------
-SET = 'confess';
-const HERE = room(5.4, 6.3);
-person('cookieSide', HERE[0] - 0.74, HERE[1], { flip: true }); person('georgeSide', HERE[0] + 0.74, HERE[1] + 0.04);
-const heart = popup(...K.heart(), { x: HERE[0], z: HERE[1] - 0.7, order: 99 }); H.glowing(heart.group);
-
-// ---- life: maple leaves, steam over the spring, a flock, cloud shadows ------------------------------------------------------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 31, wind: [0.8, 0.3] });
-life.fallers({ count: 26, cut: 'leaf', colors: [C.maple, C.mapleL, C.gold], size: [0.18, 0.26], land: 9 });
-life.flock({ size: 5, height: 3.4, colors: ['#f6f1e6', '#e9e2d4'] });
-life.puffs({ at: [[POOLC[0] - 2.4, 0.5, POOLC[1] - 0.4], [POOLC[0] + 0.4, 0.5, POOLC[1] + 0.8], [POOLC[0] + 2.6, 0.5, POOLC[1] - 0.8]],
-  perEmitter: 4, life: 4.2, rise: 0.45, size: [0.3, 0.6], colors: ['#f8f4ea', '#efe9da'], night: 1 });
+const mid = (a, b, y = 2.3) => () => { const p = a.pos(), q = b.pos(); return [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2]; };
+const filmRef = {};
+let WIDE, SHOTS;
+
+// ---- 伊豆: the spring, the inn, Fuji ---------------------------------------------------------------------------------------
+if (PLACE === 'izu') {
+  popup(...K.fuji(), { x: -21, z: -32.5, yaw: 0, res: 0.7 });
+  [[-35, -33, 12, 3.4, '#8fa58a'], [-2, -33.5, 12, 3.8, '#9aa890'], [9, -34.5, 10, 3.2, '#86a08c'], [20, -32, 12, 3.6, '#93a78c']].forEach(([x, z, w, h, col]) => popup(...K.hill(w, h, col), { x, z, yaw: 0, res: 0.7 }));
+  H.glowing(popup(...K.ryokan(), { x: -14.5, z: -26 }).group);
+  popup(...K.fence(), { x: -17.2, z: -22.2 }); popup(...K.fence(), { x: -10.6, z: -22.4 });
+  for (const [x, z, s] of [[-24, -24.5, 1.05], [-27.5, -17, 1], [-6, -28.5, 1.05], [-30, -9, 0.95], [-22.5, -30, 0.9], [4, -27, 1], [12, -23, 1.05], [-34, -22, 1], [15, -14, 0.95]]) popup(...K.pine(), { x, z, cross: true, sway: 0.4, scale: s });
+  for (const [x, z, s] of [[-21.6, -19.2, 1.05], [-3.6, -24.6, 1], [-25.5, -12.6, 0.95], [-8.4, -30.5, 1.05], [5.5, -18.5, 1], [9.5, -9.5, 1.05], [-1.5, -20.5, 0.9]]) popup(...K.tree(MAPLE), { x, z, cross: true, sway: 0.5, scale: s });
+  popup(...K.bamboo(), { x: -20.6, z: -23.6, sway: 0.5 }); popup(...K.bamboo(), { x: -6.6, z: -21.8, sway: 0.5 }); popup(...K.bamboo(), { x: 1.4, z: -15.2, sway: 0.5 });
+  for (const [x, z] of [[-18.4, -19.4], [-14.2, -20.6], [-9.6, -19.8], [-19.6, -15.6], [-7.0, -18.4], [2.6, -11.4], [-24.5, -7.6]]) popup(...K.rock(), { x, z });
+  for (const [x, z] of [[-1.5, -12.2], [6.4, -13.4], [-26, -9.4], [-21, -5.6], [3.2, -6.4]]) popup(...K.bush(), { x, z });
+  { const h = popup(...K.lantern(), { x: -19.4, z: -13.4 }); H.glowing(h.group); H.lamp(-19.4, 2.0, -13.0, 0.7, 6); }
+  { const h = popup(...K.lantern(), { x: -4.2, z: -13.6 }); H.glowing(h.group); H.lamp(-4.2, 2.0, -13.2, 0.7, 6); }
+  popup(...K.bucket(), { x: -15.6, z: -13.2 });
+  // the two walk along the pool, side by side, and turn back
+  const g = person('georgeSide', -19, -11.4), c = person('cookieSide', -17.4, -10.8);
+  const wg = walker(H, g, { path: [[-19, -11.4], [-13, -11.0], [-7.2, -11.8]], faces: -1, rest: [2.2, 2.2], delay: 1.2 });
+  const wc = walker(H, c, { path: [[-17.4, -10.8], [-11.4, -10.4], [-5.6, -11.2]], faces: -1, rest: [2.2, 2.2], delay: 1.2 });
+  // clouds pass Fuji
+  [[-27, 5.6, 5, 0], [-15, 6.6, 4, 2], [-20, 4.4, 3.4, 4]].forEach(([x, y, w, ph]) => { const h = popup(...K.cloud(w), { x, z: -31.4, yaw: 0, order: 20 + ph }); h.group.position.y = y; drifter(H, h, { dx: 5, period: 26 + ph * 3, phase: ph, roll: 0.01 }); });
+  life.fallers({ count: 30, cut: 'leaf', colors: [C.maple, C.mapleL, C.gold], size: [0.18, 0.26], land: 9 });
+  life.flock({ size: 5, height: 3.4, colors: ['#f6f1e6', '#e9e2d4'] });
+  life.puffs({ at: [[POOLC[0] - 2.4, 0.5, POOLC[1] - 0.4], [POOLC[0] + 0.4, 0.5, POOLC[1] + 0.8], [POOLC[0] + 2.6, 0.5, POOLC[1] - 0.8], [POOLC[0] - 0.6, 0.5, POOLC[1] - 1.2]],
+    perEmitter: 4, life: 4.2, rise: 0.45, size: [0.3, 0.6], colors: ['#f8f4ea', '#efe9da'], night: 1 });
+  WIDE = { t: [-12, 1.5, -19], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
+  SHOTS = [
+    { dur: 5, t: [-12.5, 2, -17], az: -5, pitch: 34, dist: 54, band: 0.42, blur: 10 },             // the whole spring
+    { dur: 8, t: mid(wg, wc, 2.4), az: 7, pitch: 19, dist: 31, band: 0.3, blur: 12 },              // close: beside the two as they walk
+    { dur: 7, t: [-14, 3.4, -22], az: -9, pitch: 24, dist: 44, band: 0.36, blur: 11 },             // over the water to the inn and Fuji
+    { dur: 7, t: mid(wg, wc, 2.2), az: 3, pitch: 27, dist: 36, band: 0.32, blur: 12 },             // back to the two
+    { dur: 8, t: [-12, 2.4, -19.5], az: 9, pitch: 41, dist: 60, band: 0.46, blur: 9 },             // crane up: all of it
+  ];
+}
+
+// ---- 镰仓: the tram, the 海鮮丼 shop, the sea, the Buddha ------------------------------------------------------------------
+if (PLACE === 'kamakura') {
+  [[-26, -31, 13, 3.6, '#8fa58a'], [-8, -33, 12, 3.2, '#9aa890'], [16, -31, 13, 3.8, '#86a08c'], [30, -29, 10, 3.2, '#93a78c']].forEach(([x, z, w, h, col]) => popup(...K.hill(w, h, col), { x, z, yaw: 0, res: 0.7 }));
+  popup(...K.buddha(), { x: 3.2, z: -22.5, scale: 1.25 });
+  popup(...K.torii(), { x: 3.0, z: -16.2 });
+  for (const [x, z, s] of [[-1.6, -20.5, 1], [8.2, -20.4, 0.95], [-9.5, -18.5, 1.05], [14.5, -15, 1], [21, -3.5, 1.05], [-17, -15.5, 0.95]]) popup(...K.tree(GREEN), { x, z, cross: true, sway: 0.5, scale: s });
+  for (const [x, z, s] of [[-13, -24, 1], [-22, -20, 1.05], [12.5, -25, 1], [22, -19, 0.95], [-28, -15, 1]]) popup(...K.pine(), { x, z, cross: true, sway: 0.4, scale: s });
+  H.glowing(popup(...K.house('#efe3c8', C.slate), { x: 13.5, z: -5.6 }).group); H.glowing(popup(...K.house('#e6d2b4', C.coralD), { x: 19.5, z: -13.2 }).group);
+  H.glowing(popup(...K.house('#e9dcc0', C.tramD), { x: -15.5, z: -19.5 }).group);
+  const tram = popup(...K.tram(), { x: track(11.5, 0)[0], z: track(11.5, 0)[1], yaw: TYAW }); H.glowing(tram.group);
+  runner(H, tram, { from: track(R1 - 6, 0), to: track(R0 + 4, 0), dur: 9, every: 15, delay: 4, stop: [0.5, 2.6] });       // it comes from the right, waits, and goes
+  { const [x, z] = track(24.4, 1.5); const h = popup(...K.crossing(), { x, z }); H.glowing(h.group); blinker(H, h.group, { period: 0.55 }); }
+  H.glowing(popup(...K.stall(), { x: -3.2, z: -6.4 }).group); H.lamp(-3.2, 2.4, -5.6, 0.7, 7);
+  for (const [x, z] of [[-11.6, -6.4], [1.6, -5.2], [-1.2, 1.6], [-10.4, 2.2], [5.2, -1.2], [8.6, 2.6], [1.8, -12.6], [11.5, -1.4], [16.5, 1.8], [9.5, -13.2], [-6.5, 5.6]]) popup(...K.bush([C.hyd, C.hydL]), { x, z });
+  for (const [x, z] of [[3.6, 3.4], [-13.4, -7.6]]) popup(...K.rock(), { x, z });
+  popup(...K.surfboard(C.coral), { x: -17.2, z: -1.6 }); popup(...K.surfboard(C.gold), { x: -16.2, z: -0.9, scale: 0.9 });
+  drifter(H, popup(...K.sailboat(C.coral), { x: -27, z: 0.5 }), { dx: 4, dz: 1.2, period: 22, bob: 0.08, roll: 0.05 });
+  drifter(H, popup(...K.sailboat(C.gold), { x: -24, z: 9, scale: 0.8 }), { dx: 3, dz: 1, period: 28, bob: 0.08, roll: 0.05, phase: 2 });
+  // the two walk to the table from each side of the shop
+  const g = person('george34', TABLE[0] - 2.1, TABLE[1] - 1.0), c = person('cookie34', TABLE[0] + 2.1, TABLE[1] - 0.6, { flip: true });
+  const wg = walker(H, g, { path: [[-10.6, -8.2], [-9.4, -4.4], [TABLE[0] - 2.1, TABLE[1] - 1.0]], faces: 1, once: true, delay: 1.0, endFace: 1 });
+  const wc = walker(H, c, { path: [[4.4, -4.0], [0.2, -2.6], [TABLE[0] + 2.1, TABLE[1] - 0.6]], faces: -1, once: true, delay: 1.6, endFace: -1 });
+  popup(...K.feast(), { x: TABLE[0], z: TABLE[1] });
+  life.fallers({ count: 10, cut: 'leaf', colors: [C.leafL, C.gold], size: [0.16, 0.22], land: 9 });
+  life.flock({ size: 7, height: 3.6, colors: ['#f6f1e6', '#e9e2d4'] });
+  life.puffs({ at: [[-4.4, 2.6, -6.0], [-2.0, 2.6, -6.0]], perEmitter: 3, life: 3.6, rise: 0.5, size: [0.22, 0.42], colors: ['#f8f4ea', '#efe9da'], night: 1 });
+  WIDE = { t: [-4, 1.5, -8], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
+  SHOTS = [
+    { dur: 5, t: [-4.5, 2, -6], az: 4, pitch: 34, dist: 52, band: 0.42, blur: 10 },                // the town: rails, shop, table
+    { dur: 8, t: mid(wg, wc, 2.2), az: -6, pitch: 19, dist: 29, band: 0.3, blur: 12 },             // close: the two at the table
+    { dur: 8, t: [4, 2.6, -11], az: 10, pitch: 23, dist: 40, band: 0.34, blur: 11 },               // along the rails: the tram, the torii, the Buddha
+    { dur: 7, t: mid(wg, wc, 2.0), az: 5, pitch: 26, dist: 34, band: 0.32, blur: 12 },             // back to the table
+    { dur: 8, t: [-12, 2, -3], az: -10, pitch: 38, dist: 56, band: 0.44, blur: 9 },                // crane up over the sea
+  ];
+}
+
+// ---- 东京: the hotel room, the city, and the two of them --------------------------------------------------------------------
+if (PLACE === 'tokyo') {
+  [[9.5, -26.5, 3.6, 9.5, '#5b6a8a', 3], [13.6, -28, 4.2, 12.5, '#48587c', 7], [18.2, -26, 3.4, 8.5, '#66739a', 11], [27.4, -24.5, 4.0, 11, '#52628a', 13], [31, -21, 3.4, 8, '#5f6e94', 17],
+   [4.4, -25, 3.8, 10.5, '#52628a', 19], [-0.6, -22, 3.4, 7.5, '#66739a', 23], [-5.5, -24.5, 4, 9, '#5b6a8a', 29], [35.5, -24, 3.8, 9.5, '#48587c', 31], [40, -20, 3.4, 7.5, '#5f6e94', 37], [1.5, -14.5, 3.6, 6.5, '#5f6e94', 41], [36.5, -12, 3.4, 6, '#66739a', 43]]
+    .forEach(([x, z, w, h, col, seed]) => H.glowing(popup(...K.tower(w, h, col, seed), { x, z, yaw: 0, res: 0.8 }).group));
+  H.glowing(popup(...K.tokyoTower(), { x: 22.8, z: -24.5, scale: 0.9 }).group); H.lamp(22.8, 6, -24.6, 0.8, 9);
+  const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
+  H.glowing(popup(...K.wallA(), { x: c1[0], z: c1[1], yaw: Y1 }).group);
+  H.glowing(popup(...K.wallB(), { x: c2[0], z: c2[1], yaw: Y2 }).group);
+  const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
+  at(7.6, 2.3, K.bed());
+  { const h = at(10.4, 3.7, K.nightstand()); H.glowing(h.group); const [x, z] = room(10.4, 3.7); H.lamp(x, 2.6, z + 0.5, 0.9, 8); }
+  at(0.9, 7.7, K.bags());
+  H.glowing(popup(...K.vending(), { x: 24.2, z: -4.6 }).group); H.lamp(24.2, 2.2, -4.0, 0.5, 5);
+  for (const [x, z, s] of [[5.5, -4.5, 1], [30.5, -9.5, 0.95], [-3, -3, 1.05], [38, -4, 1]]) popup(...K.tree(GREEN), { x, z, cross: true, sway: 0.5, scale: s });
+  for (const x of [-4, 8.6, 32]) { const z = roadAt(x)[1] - 4.9; const h = popup(...K.streetLamp(), { x, z }); H.glowing(h.group); H.lamp(x + 0.8, 4.2, z + 0.3, 0.7, 7); }
+  // taxis pass on the road
+  { const yaw = Math.atan2(0.257, 1), mk = (dz) => { const h = popup(...K.taxi(), { x: 22.6, z: roadAt(22.6)[1] + dz, yaw }); H.glowing(h.group); return h; };
+    const p = (x, dz) => [x, roadAt(x)[1] + dz];
+    runner(H, mk(-2), { from: p(46, -2), to: p(-13, -2), dur: 8, every: 13, delay: 3, rock: 0.006 });
+    runner(H, mk(2), { from: p(46, 2), to: p(-13, 2), dur: 9, every: 17, delay: 9, rock: 0.006 }); }
+  // the confession: they walk to each other on the rug, she on the left; then the hearts
+  SET = 'confess';
+  const HERE = room(5.4, 6.3);
+  const c = person('cookieSide', HERE[0] - 0.74, HERE[1], { flip: true }), g = person('georgeSide', HERE[0] + 0.74, HERE[1] + 0.04);
+  const wc = walker(H, c, { path: [[HERE[0] - 5.2, HERE[1] + 2.4], [HERE[0] - 2.6, HERE[1] + 0.5], [HERE[0] - 0.74, HERE[1]]], faces: 1, once: true, delay: 2.4, speed: 1.5, endFace: 1 });
+  const wg = walker(H, g, { path: [[HERE[0] + 4.6, HERE[1] + 1.2], [HERE[0] + 2.4, HERE[1] + 0.3], [HERE[0] + 0.74, HERE[1] + 0.04]], faces: -1, once: true, delay: 3.4, speed: 1.3, endFace: -1 });
+  const heart = H.popup(...K.heart(), { x: HERE[0], z: HERE[1] - 0.7, order: 99 }); H.glowing(heart.group);
+  const minis = [C.coral, '#f08a7a', C.verm, '#f6b0a0', C.coral].map((col, i) => { const h = H.popup(...K.miniHeart(col), { x: HERE[0], z: HERE[1] - 0.4, yaw: 0, order: 100 + i }); H.glowing(h.group); return h; });
+  let met = false;
+  const together = () => !!filmRef.film?.opened && wc.resting && wg.resting && Math.abs(wc.pos()[0] - wg.pos()[0]) < 1.7;
+  poppers(H, minis, { at: [HERE[0], HERE[1]], y: 4.4, rise: 2.6, every: 0.8, spread: 1.0, active: together });
+  H.onStep(() => { const now = together(); if (now !== met) { met = now; H.fold(heart, now, 0); for (const h of minis) H.fold(h, true, 0); } });
+  life.flock({ size: 4, height: 5.2, colors: ['#cfd6e6', '#b9c2d8'] });
+  WIDE = { t: [17, 1.5, -9], az: 0, pitch: 50, dist: 92, band: 0.2, blur: 16 };
+  SHOTS = [
+    { dur: 5, t: [16.5, 3, -9], az: 3, pitch: 32, dist: 54, band: 0.42, blur: 10 },                // the room in the city
+    { dur: 9, t: mid(wc, wg, 2.5), az: -5, pitch: 17, dist: 27, band: 0.28, blur: 13 },            // close: the two as they meet
+    { dur: 7, t: [18, 5, -16], az: 8, pitch: 20, dist: 42, band: 0.36, blur: 11 },                 // up the window to the tower
+    { dur: 8, t: mid(wc, wg, 2.8), az: 4, pitch: 22, dist: 24, band: 0.26, blur: 13 },             // closer: the hearts
+    { dur: 8, t: [17, 3, -10], az: -8, pitch: 38, dist: 58, band: 0.46, blur: 9 },                 // crane up: the street, the taxis
+  ];
+}
 life.cloudShadows({ count: 2, alpha: 0.1 });
 life.reset(H.target);
 H.onStep((t, dt) => { life.update(dt, H.target); });
 H.onRestart(() => life.reset(H.target));
 
-// ---- the order of the trip: 伊豆, 镰仓, 东京, the confession; the light goes to dusk as the Tokyo room rises ------------------
-H.spots.izu = POOLC; H.spots.kamakura = TABLE; H.spots.tokyo = HERE;
-const ORDER = [['izu', 0, 1.4], ['kamakura', 1.5, 1.5], ['tokyo', 3.9, 1.0], ['confess', 5.6, 0.9]];   // set, start (s), spread (s)
-let opened = false, dusk = -1;
-function openAll() { opened = true;
+// ---- the page plays: the cards rise as the camera dives; a click folds and raises them again ---------------------------------
+const ORDER = [['main', 0, 1.8], ['confess', 1.4, 0.4]];   // set, start (s), spread (s)
+function openAll() {
   for (const [set, t0, spread] of ORDER) { const hs = SETS[set].slice().sort((a, b) => a.order - b.order);
     hs.forEach((h, i) => H.fold(h, true, t0 + (i / Math.max(1, hs.length - 1)) * spread)); } }
-function closeAll() { opened = false;
-  const T = 2.4;
-  for (const [set, t0, spread] of ORDER) { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
-    hs.forEach((h, i) => H.fold(h, false, Math.max(0, T - (t0 + spread) * 0.33) + (i / Math.max(1, hs.length - 1)) * spread * 0.33)); } }
-const tokyoUp = () => SETS.tokyo.reduce((t, h) => t + h.p, 0) / SETS.tokyo.length;      // 0 flat .. 1 standing
-H.onStep((t, dt) => {                 // the evening follows Tokyo: up = dusk, folded = day again
-  const want = tokyoUp() > 0.5 ? 1 : 0, k = dusk < 0 ? 0 : Math.max(0, Math.min(1, dusk + Math.sign(want - dusk) * dt / 2.2));
-  if (k !== dusk) { dusk = k; const e = k * k * (3 - 2 * k); H.mixMood('golden', 'dusk', e); life.setNight(e * 0.5); }
-});
+function closeAll() {
+  for (const [set, , spread] of ORDER) { const hs = SETS[set].slice().sort((a, b) => b.order - a.order);
+    hs.forEach((h, i) => H.fold(h, false, (set === 'main' ? 0.35 : 0) + (i / Math.max(1, hs.length - 1)) * spread * 0.6)); } }
+if (PLACE === 'tokyo') { let dusk = -1;                 // the evening follows the room: up = dusk, folded = day again
+  const up = () => SETS.main.reduce((t, h) => t + h.p, 0) / SETS.main.length;
+  H.onStep((t, dt) => { const want = up() > 0.4 ? 1 : 0, k = dusk < 0 ? 0 : Math.max(0, Math.min(1, dusk + Math.sign(want - dusk) * dt / 2.2));
+    if (k !== dusk) { dusk = k; const e = k * k * (3 - 2 * k); H.mixMood('golden', 'dusk', e); life.setNight(e * 0.5); } }); }
 H.cue(0, () => { for (const h of H.hinges) H.fold(h, false, 0); });
-H.cue(0.3, openAll);
-window.__sets = () => Object.fromEntries(Object.entries(SETS).map(([k, hs]) => [k, +(hs.reduce((t, h) => t + h.p, 0) / hs.length).toFixed(2)]));
+const film = filmRef.film = createFilm(H, { wide: WIDE, shots: SHOTS, open: openAll, close: closeAll });
+window.__sets = () => Object.fromEntries(Object.entries(SETS).filter(([, hs]) => hs.length).map(([k, hs]) => [k, +(hs.reduce((t, h) => t + h.p, 0) / hs.length).toFixed(2)]));
+window.__film = () => film.state;
 H.start();
-mountShell({ page: 3, close: () => { if (opened) closeAll(); return 2600; } });
-// one click folds the page flat, the next one opens it again (a drag only looks around)
+mountShell({ close: () => film.leave() });
 let press = null;
 H.renderer.domElement.addEventListener('pointerdown', (e) => { press = [e.clientX, e.clientY]; });
-addEventListener('pointerup', (e) => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 6) (opened ? closeAll : openAll)(); press = null; });
+addEventListener('pointerup', (e) => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 6) film.toggle(); press = null; });
