@@ -110,7 +110,7 @@ Numbers that matter for us:
 
 ## Rules we adopt
 
-1. One scene = one setting. An event with three places becomes three scenes in a row.
+1. One frame shows one setting. The places of one outing stand on one connected map in one well, and the camera travels from one to the next. A new well opens only for a new outing. (Corrected by George on 2026-12-09: the first reading, one well for each place, was wrong.)
 2. Each scene has the five beats: table, dive, inside, rise, slide.
 3. Inside a scene the camera does not stop. One slow move for each shot. Close and wide shots take turns.
 4. In a close shot the couple is a quarter to a third of the frame height.
