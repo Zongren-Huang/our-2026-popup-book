@@ -17,6 +17,7 @@ updated: 2026-12-01
 | Problem that we found | Build 1 had no paper look ("low effort"). Cause: only `SKILL.md` was in the folder, not the kit |
 | Change | Cloned the full kit (`papercraft-kit/`) and built scene 1 again on its template |
 | What the change solved | Paper material, layered prints, dusk light, tilt-shift lens. George's figures are in the scene |
+| Session 2 | Two pages now: a shell with page tabs and captions, and scene 2 (Lake Geneva) |
 | What is open | See "Open points" |
 
 ## Files
@@ -24,7 +25,11 @@ updated: 2026-12-01
 | File | What it is |
 |---|---|
 | `Director Plan - Questions for George.md` | George's answers: the events, peaks, looks, gift date |
-| `book/index.html`, `book/scene1.js` | Scene 1 on the kit. Current work |
+| `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2) |
+| `book/scene1.js` | Scene 1, 5月1日, on the kit |
+| `book/scene2.js` | Scene 2, Lake Geneva, on the kit |
+| `book/shell.js` | The list of pages, the caption strip, the two page tabs (also the arrow keys) |
+| `book/figures.js` | Cuts the figures out of the sheet. All 8 views. Every scene imports it |
 | `book/figures/sheet.jpeg` | Copy of George's figure sheet. The scene cuts the figures out when it loads |
 | `figure_references.jpeg` | George's figure sheet (source) |
 | `papercraft-kit/` | Clone of github.com/xikhar/papercraft (MIT). Not changed |
@@ -46,7 +51,9 @@ updated: 2026-12-01
 | Point | Status |
 |---|---|
 | Book frame and page turn | NOT DONE. The kit shows a world from inside, with no page edge |
-| Scenes 2 and later (Lake Geneva, Japan, Shanghai and 成都, the hard moment, LA, birthdays, Orlando, Thanksgiving, Christmas) | NOT DONE |
+| Scene 2, Lake Geneva | BUILT, first pass. George has not seen it. Details are guesses: cabin look, a blue car, the film on the TV, kayak, fire pit |
+| Page turn | Now: the world folds flat, then the next page loads. No paper page edge yet |
+| Scenes 3 and later (Japan, Shanghai and 成都, the hard moment, LA, birthdays, Orlando, Thanksgiving, Christmas) | NOT DONE |
 | Photo of 友情客串 | UNKNOWN. The shop front in scene 1 is generic |
 | Location of "Lake Geneva" | To check with George before the place name is printed |
 | Clothes | The figure sheet and the question sheet do not agree. The scene uses the sheet |
@@ -70,3 +77,14 @@ updated: 2026-12-01
 | Scene 1 on the kit | 95 cards, build about 2.5 s, no page errors. Rise order checked by numbers: street 1 s, 串店 3 s, 网吧 5 s, KTV 8 s |
 | Figures | Cut from George's sheet in the page (white paper removed), placed with the kit's `imageCard`. 3/4 views at the 串店, side views face to face at the KTV |
 | What broke | (1) Preview server did not start on the first try. (2) Screenshots of a hidden pane are old frames, so numbers are the check for motion. (3) `Image.decode()` did not return in a background tab; replaced with `fetch` + `createImageBitmap`. (4) An enclosed gap in a drawn piece printed as blank paper; legs now open to the base. (5) Python has no Pillow on this computer |
+
+### 2026-12-09, session 2
+
+| What | Result |
+|---|---|
+| Clone on George's Windows PC | Works. `python -m http.server 8765` (there is no `python3` on this PC) |
+| Book shell (`shell.js`) | Page list, caption strip, previous / next tabs, arrow keys. A tab folds the world flat, then loads the next page. Checked: page 2 to page 1 by the tab |
+| Figures moved to `figures.js` | Scene 1 and 2 share it. The 4 new boxes (side and back views) were set by eye; the side views look right in scene 2, the back views are NOT USED and NOT CHECKED |
+| Scene 2, Lake Geneva (`scene2.js`) | 4 sets rise in order: shore, lake (the two on one jet ski), cabin, dinner (寿喜烧 pot with steam, a film on the TV). Golden hour turns to dusk when the cabin stands. No page errors. All sets = 1 by `__sets()` |
+| What broke | (1) `life.puffs` takes `[x, y, z]` or `{ object, offset }`, not a Vector3; it threw on every frame. (2) `fillLeaf` grows from its base, not its centre |
+| Not done | Scene 1 problems stay (the KTV kiss is outside the sharp band). No sound. George has not reviewed scene 2 |

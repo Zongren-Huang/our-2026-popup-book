@@ -16,12 +16,12 @@ If the `papercraft-kit` folder is empty after a clone without the flag:
 git submodule update --init
 ```
 
-## Look at scene 1
+## Look at the book
 
 Start a local server in this folder, then open `http://localhost:8765/book/`:
 
 ```bash
-python3 -m http.server 8765
+python -m http.server 8765     # macOS / Linux: python3
 ```
 
 Why a server: the page loads its modules and the figure sheet over http. A double click on `index.html` does not work.
