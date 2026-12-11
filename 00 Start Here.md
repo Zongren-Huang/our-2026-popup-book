@@ -70,7 +70,7 @@ updated: 2026-12-09
 | Life (smoke, moths), sound, density (95 cards, the skill asks for 100 to 250) | NOT DONE |
 | Kit check script `measure.py` | NOT RUN. Read its code first |
 | Captions | Placeholders. George writes them |
-| The words in the Tokyo bubbles (`LINES` in `scene3.js`) | Placeholders that Claude made up: 乔治。/ 嗯？/ 我喜欢你。/ ！/ …… / 我也喜欢你。 George writes the real ones |
+| The words in the Tokyo bubbles (`LINES` in `scene3.js`) | Placeholders that Claude made up: 曲奇 乔治。/ 乔治 …… / 曲奇 我喜欢你。/ 乔治 ！/ 乔治 …… . George does NOT confess in this scene (his narrative: he was shy, she held his face and confessed instead; his question is the last page). George writes the real words |
 | How to send the book as a link | NOT DECIDED |
 
 ## Log
@@ -159,3 +159,12 @@ updated: 2026-12-09
 | Fixed on the way | The folded heart's wire lay across the rug (now hidden until it rises). The close shots cut the bubbles off (camera raised and moved back). The two heads overlapped at the end (they now stand further apart) |
 | NOT CHECKED | The page turn 2 to 3 after this change; the table view of the wide map; the tabs by mouse; the speed on 曲奇's laptop (this page has the most cards) |
 | Open with George | The real words for the bubbles. Extra poses (sitting, she holds his face). The third peak, the captions |
+
+### 2026-12-11, session 7, later
+
+| What | Result |
+|---|---|
+| Error by Claude | The night scene had George answer "我也喜欢你。" and step to her. George: "did you read my narrative? i dont think i confessed". His narrative says: he was very shy, she held his face and confessed instead. That is the setup for the last page |
+| Fix | His answer line is gone. He stays where he is and has no words. She steps to him, says it, then comes right up to him and leans in; the hearts rise beside him (`MEET`) |
+| 下一幕 | George clicked to go to the next place and it did not work (a click folds the page; the places changed only by the clock). Page 3 now has a 下一幕 button over the caption, also the down arrow key: the two leave for the next place at once and the camera goes with them (`skip` in `mountShell`, `film.cutTo`). The button hides in 东京. Pages 1 and 2 do NOT have it yet |
+| Checked | The next tab by mouse, page 2 to 3. 下一幕 two times: 伊豆 to 镰仓 to 东京. The new night: she is beside him, no answer bubble, hearts |

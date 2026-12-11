@@ -25,6 +25,9 @@ const CSS = `
 .pb-prev:hover { transform: translateX(3px); } .pb-next:hover { transform: translateX(-3px); }
 .pb-tab[disabled] { opacity: 0; pointer-events: none; }
 .pb-hint { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); font-size: 13px; color: #6a4a34; opacity: .75; letter-spacing: .05em; }
+.pb-skip { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); border: 0; cursor: pointer; pointer-events: auto; background: #f6ecd6; color: #8a4a32;
+  font: inherit; font-size: 13px; letter-spacing: .1em; padding: 6px 16px; border-radius: 14px; box-shadow: 0 1px 0 #fffaf0 inset, 0 2px 8px rgba(58,36,18,.3); }
+.pb-skip:hover { background: #fff6e2; } .pb-skip[hidden] { display: none; }
 .pb-count { position: absolute; right: 16px; bottom: 16px; font-size: 12px; color: #6a4a34; opacity: .75; }
 .pb-table { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
 .pb-table text { font-family: "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; fill: #4a3020; text-anchor: middle; }
@@ -110,12 +113,13 @@ export const table = mountTable();
 export function setCaption(title) { const el = typeof document !== 'undefined' && document.querySelector('.pb-cap span'); if (!el || el.textContent === title) return;
   el.style.transition = 'opacity .35s'; el.style.opacity = 0; setTimeout(() => { el.textContent = title; el.style.opacity = ''; }, 350); }
 
-export function mountShell({ close = () => 0 } = {}) {
+/** skip (optional): the page's own "go to its next place now"; the page hides `.pb-skip` itself when there is no next place */
+export function mountShell({ close = () => 0, skip = null } = {}) {
   if (CAPTURE) return;      // review frames: the world only
   const i = PAGES.indexOf(PAGE), P = PAGE;
   document.title = `2026 的我们 · ${P.date}`;
   const ui = document.createElement('div'); ui.className = 'pb-ui';
-  ui.innerHTML = `<div class="pb-hint">← → 翻页　　点一下 · 合上 / 打开这一页</div>
+  ui.innerHTML = `<div class="pb-hint">← → 翻页　　点一下 · 合上 / 打开这一页${skip ? '　　↓ 下一幕' : ''}</div>${skip ? '<button class="pb-skip">下一幕 ›</button>' : ''}
     <button class="pb-tab pb-prev" aria-label="上一页">‹</button><button class="pb-tab pb-next" aria-label="下一页">›</button>
     <div class="pb-cap"><b>${P.date}</b><span>${P.title}</span></div><div class="pb-count">${i + 1} / ${PAGES.length}</div>`;
   document.body.append(ui);
@@ -125,5 +129,7 @@ export function mountShell({ close = () => 0 } = {}) {
   const prev = ui.querySelector('.pb-prev'), next = ui.querySelector('.pb-next');
   prev.disabled = i === 0; next.disabled = i === PAGES.length - 1;
   prev.onclick = () => go(-1); next.onclick = () => go(1);
-  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+  const btn = ui.querySelector('.pb-skip'), doSkip = () => { if (skip) skip(); };
+  if (btn) btn.onclick = doSkip;
+  addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); if (e.key === 'ArrowDown') { e.preventDefault(); doSkip(); } });
 }

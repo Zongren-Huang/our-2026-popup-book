@@ -55,6 +55,7 @@ export function createFilm(H, { wide, shots, open, close, tableHold = 1.5, dive 
     /** fold the cards and lift the camera out of the well; returns the time it takes (ms) */
     leave() { if (phase === 'out') return 0; if (opened) close(); opened = false; from = { ...cur }; kFrom = k; phase = 'out'; t0 = H.time ?? film._time; return rise * 1000 + 150; },
     /** a click on the scene: fold flat, or rise again (the camera stays) */
+    cutTo(i) { if (phase !== 'in' || !opened) return; from = { ...cur }; shot = i; t0 = film._time; shots[shot].enter?.(); },      // the camera turns to shot i now (a page's 下一幕)
     toggle() { if (phase !== 'in') return; (opened ? close : open)(); opened = !opened; if (opened && loopFrom) { from = { ...cur }; shot = 0; t0 = film._time; } },      // raised again: the story starts again
     _time: 0,
   };

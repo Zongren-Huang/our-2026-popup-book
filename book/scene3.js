@@ -6,7 +6,7 @@
 //
 // PAPER SPEC
 // BRIEF    one trip, three settings on one map: a hot spring under Fuji, a seaside town with a tram, a hotel room at night.
-//          Mood: travel-bright, then quiet and close. In the room she steps to him and says it; he answers; paper hearts rise.
+//          Mood: travel-bright, then quiet and close. In the room he is shy; she steps to him and says it; he has no words; she comes closer; paper hearts rise.
 // SUBJECT  伊豆: the pool, the inn, Fuji. 镰仓: the tram, the 海鮮丼 shop, the sea, the Buddha behind a torii. 东京: the room open to the reader, the city and the tower behind it.
 // STOCK    cardstock, quiet fibre (kit default); kraft backs.
 // PALETTE  ground #ddd6b6 (pale straw green) / sand #ecdcb8 / stone #c4bfb2; water #9ccbc6 (the spring) and #8fbcc0 / #6a9fa8 (the sea);
@@ -401,16 +401,16 @@ K.house = (col, roof) => withGlow(P2.drawnPiece((g, ink) => {
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 31, wind: [0.8, 0.3] });
 const mid = (a, b, y = 2.3) => () => { const p = a.pos(), q = b.pos(); return [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2]; };
 const filmRef = {};
+// George's own words: "i was very shy and she held my face and gave confession instead". He does NOT confess here: his question comes on the last page of the book.
 // ---- the words of the night in Tokyo: PLACEHOLDERS until George writes his own (who: 'c' 曲奇, 'g' 乔治; at: seconds of the night) ----
 const LINES = [
   { who: 'c', at: 8.5, life: 2.3, text: '乔治。' },
-  { who: 'g', at: 11.0, life: 2.0, text: '嗯？' },
+  { who: 'g', at: 11.0, life: 2.0, text: '……' },
   { who: 'c', at: 15.5, life: 3.6, text: '我喜欢你。' },
   { who: 'g', at: 16.4, life: 1.5, text: '！' },
   { who: 'g', at: 18.9, life: 2.3, text: '……' },
-  { who: 'g', at: 23.0, life: 3.8, text: '我也喜欢你。' },
 ];
-const SHE_STEPS = 14.0, HE_JUMPS = 16.3, HE_STEPS = 21.8, CLOSE = 24.6;      // the small moves of the night, in its seconds
+const SHE_STEPS = 14.0, HE_JUMPS = 16.3, SHE_AGAIN = 21.8, CLOSE = 24.6;      // the small moves of the night, in its seconds
 
 // ---- 伊豆: the spring, the inn, Fuji ---------------------------------------------------------------------------------------
 SET = 'izu';
@@ -489,6 +489,7 @@ const HERE = room(5.4, 6.3);                                  // the middle of t
 }
 // the night: the side views stand on the rug where the two stop; they show when the two have come
 const APART = 2.0, NEAR = 1.08;
+const MEET = HERE[0] + APART - NEAR;      // where the two end up: beside him, because she comes to him
 const cS = person('cookieSide', HERE[0] - APART, HERE[1], { flip: true }), gS = person('georgeSide', HERE[0] + APART, HERE[1] + 0.04);
 
 // ---- the two, the whole trip: along the spring, by the shore to the table, by the road to the room --------------------------
@@ -508,13 +509,13 @@ const arrived = () => wg.done && wc.done;
 
 // the night's pieces: the speech bubbles, one heart on a wire, small hearts
 const bubbles = LINES.map((l, i) => { const h = H.popup(...K.bubble(l.text, l.who === 'c' ? 1 : -1), { x: HERE[0], z: HERE[1] + 0.2, yaw: 0, order: 110 + i, res: 1.6 }); h.group.scale.setScalar(0.001); return h; });
-const heart = H.popup(...K.heart(), { x: HERE[0], z: HERE[1] - 0.7, order: 99 }); H.glowing(heart.group);
-const minis = [C.coral, '#f08a7a', C.verm, '#f6b0a0', C.coral].map((col, i) => { const h = H.popup(...K.miniHeart(col), { x: HERE[0], z: HERE[1] - 0.4, yaw: 0, order: 100 + i }); H.glowing(h.group); return h; });
+const heart = H.popup(...K.heart(), { x: MEET, z: HERE[1] - 0.7, order: 99 }); H.glowing(heart.group);
+const minis = [C.coral, '#f08a7a', C.verm, '#f6b0a0', C.coral].map((col, i) => { const h = H.popup(...K.miniHeart(col), { x: MEET, z: HERE[1] - 0.4, yaw: 0, order: 100 + i }); H.glowing(h.group); return h; });
 const together = () => !!filmRef.film?.opened && arrived() && night.t > CLOSE;
-poppers(H, minis, { at: [HERE[0], HERE[1]], y: 4.4, rise: 2.6, every: 0.8, spread: 0.9, active: together });
+poppers(H, minis, { at: [MEET, HERE[1]], y: 4.4, rise: 2.6, every: 0.8, spread: 0.9, active: together });
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const hopOf = (t, at, n = 2, len = 0.8, h = 0.16) => { const u = (t - at) / len; return u > 0 && u < 1 ? h * Math.abs(Math.sin(u * Math.PI * n)) : 0; };
-const act = { sx: 0, gx: 0 };       // how far each has stepped to the other (0..1)
+const act = { sx: 0, gx: 0 };       // her first step to him and her second (0..1 each)
 let met = false, wasSide = false;
 H.onStep((t, dt) => {
   if (g.p < 0.05) day.t = 0; else if (g.p > 0.9 && (g.open || g.pending)) day.t += dt;
@@ -524,17 +525,17 @@ H.onStep((t, dt) => {
   const now = together(); if (now !== met) { met = now; H.fold(heart, now, 0); for (const h of minis) H.fold(h, true, 0); }
   heart.group.visible = heart.p > 0.02;      // folded, its wire would lie across the rug
   if (filmRef.film?.opened) for (const [set, at] of [['kamakura', LEAVE_IZU - 2.5], ['tokyo', LEAVE_KAMA - 1]]) if (day.t > at && !UP[set]) { UP[set] = true; raise(set, 0, 1.4); }
-  // the small moves: she steps to him, he jumps, he steps to her, they lean to each other
+  // the small moves: she steps to him, he jumps, she comes right up to him and leans in
   const n = night.t, a = 1 - Math.exp(-dt / 0.22);
-  act.sx += ((n > SHE_STEPS ? 1 : 0) - act.sx) * a; act.gx += ((n > HE_STEPS ? 1 : 0) - act.gx) * a;
+  act.sx += ((n > SHE_STEPS ? 1 : 0) - act.sx) * a; act.gx += ((n > SHE_AGAIN ? 1 : 0) - act.gx) * a;
   const lean = ease((n - CLOSE) / 1.2), breathe = Math.sin(t * 1.9), y0 = 0.03;
-  const cx = HERE[0] - APART + (APART - NEAR) * act.sx, gx = HERE[0] + APART - (APART - NEAR) * act.gx;
+  const cx = HERE[0] - APART + (APART - NEAR) * (act.sx + act.gx), gx = HERE[0] + APART;      // she is the one who comes to him, two times; he stays where he is
   const said = (who) => LINES.some((l) => l.who === who && n > l.at && n < l.at + 0.5);
   cS.group.position.x = cx; gS.group.position.x = gx;
-  cS.group.position.y = y0 * (1 + breathe) + hopOf(n, SHE_STEPS) + (said('c') ? 0.07 : 0);
-  gS.group.position.y = y0 * (1 - breathe) + hopOf(n, HE_STEPS) + hopOf(n, HE_JUMPS, 1, 0.45, 0.55) + (said('g') ? 0.07 : 0);
-  cS.group.rotation.z = 0.012 * Math.sin(t * 1.3) - 0.05 * lean - 0.03 * hopOf(n, SHE_STEPS, 2, 0.8, 1);
-  gS.group.rotation.z = 0.012 * Math.sin(t * 1.1 + 2) + 0.05 * lean + 0.03 * hopOf(n, HE_STEPS, 2, 0.8, 1) - 0.09 * ease((n - HE_JUMPS) / 0.25) * (1 - ease((n - HE_JUMPS - 1.6) / 0.8));
+  cS.group.position.y = y0 * (1 + breathe) + hopOf(n, SHE_STEPS) + hopOf(n, SHE_AGAIN) + (said('c') ? 0.07 : 0);
+  gS.group.position.y = y0 * (1 - breathe) + hopOf(n, HE_JUMPS, 1, 0.45, 0.55) + (said('g') ? 0.07 : 0);
+  cS.group.rotation.z = 0.012 * Math.sin(t * 1.3) - 0.07 * lean - 0.03 * hopOf(n, SHE_STEPS, 2, 0.8, 1) - 0.03 * hopOf(n, SHE_AGAIN, 2, 0.8, 1);
+  gS.group.rotation.z = 0.012 * Math.sin(t * 1.1 + 2) + 0.025 * lean - 0.09 * ease((n - HE_JUMPS) / 0.25) * (1 - ease((n - HE_JUMPS - 1.6) / 0.8));
   // the bubbles: each pops over the one who speaks, bobs, and goes
   bubbles.forEach((h, i) => { const l = LINES[i], u = (n - l.at) / l.life;
     if (!side || u < 0 || u > 1) { h.group.scale.setScalar(0.001); return; }
@@ -558,8 +559,8 @@ const SHOTS = [
   { dur: 5, t: [HERE[0], 2.6, HERE[1]], az: -5, pitch: 16, dist: 25, band: 0.28, blur: 13, until: () => night.t > 13 },              // close: the two on the rug. She calls him
   { dur: 5, t: [HERE[0], 3.7, HERE[1]], az: -2, pitch: 11, dist: 19, band: 0.22, blur: 14, until: () => night.t > 18 },            // the push in: she steps to him and says it
   { dur: 2.5, t: hisFace, az: 7, pitch: 9, dist: 14.5, band: 0.2, blur: 14, until: () => night.t > 21.5 },                             // on him: he has no words
-  { dur: 3, t: [HERE[0], 3.9, HERE[1]], az: 3, pitch: 12, dist: 19.5, band: 0.22, blur: 14, until: () => night.t > 31 },             // the two: he steps to her and answers; the hearts
-  { dur: 7, t: [HERE[0], 3.6, HERE[1]], az: -8, pitch: 18, dist: 22, band: 0.26, blur: 13 },                                         // slowly back, with the hearts
+  { dur: 3, t: [MEET, 3.9, HERE[1]], az: 3, pitch: 12, dist: 19.5, band: 0.22, blur: 14, until: () => night.t > 31 },             // the two: she comes right up to him; the hearts
+  { dur: 7, t: [MEET, 3.6, HERE[1]], az: -8, pitch: 18, dist: 22, band: 0.26, blur: 13 },                                         // slowly back, with the hearts
   { dur: 7, t: [HERE[0] + 3, 5, -16], az: 8, pitch: 20, dist: 42, band: 0.36, blur: 11 },                                            // up the window to the tower
   { dur: 8, t: [HERE[0] + 2, 3, -10], az: -8, pitch: 38, dist: 58, band: 0.46, blur: 9 },                                            // crane up: the street, the taxis
 ];
@@ -589,7 +590,10 @@ window.__sets = () => Object.fromEntries(Object.entries(SETS).filter(([, hs]) =>
 window.__film = () => ({ ...film.state, day: +day.t.toFixed(1), night: +night.t.toFixed(1) });
 window.__day = day; window.__night = night;
 H.start();
-mountShell({ close: () => film.leave() });
+// 下一幕: the two leave for the next place now (伊豆 to 镰仓, 镰仓 to 东京); in 东京 there is no next place
+const skip = () => { if (!film.opened) return; if (day.t < LEAVE_IZU) { day.t = LEAVE_IZU + 0.7; film.cutTo(3); } else if (day.t < LEAVE_KAMA) { day.t = LEAVE_KAMA + 0.9; film.cutTo(6); } };
+mountShell({ close: () => film.leave(), skip });
+const skipBtn = document.querySelector('.pb-skip'); H.onStep(() => { if (skipBtn) skipBtn.hidden = !film.opened || day.t >= LEAVE_KAMA; });
 let press = null;
 H.renderer.domElement.addEventListener('pointerdown', (e) => { press = [e.clientX, e.clientY]; });
 addEventListener('pointerup', (e) => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 6) film.toggle(); press = null; });
