@@ -366,7 +366,7 @@ const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...
 SET = 'dinner';
 { const h = at(2.6, 1.7, K.tv()); H.glowing(h.group); blinker(H, h.group, { period: 1.7, lo: 0.55, hi: 1.4 }); const [x, z] = room(2.6, 1.7); H.lamp(x, 2.6, z + 0.8, 0.6, 6); }   // the film flickers
 const pot = popup(...K.hotpot(), { x: POT[0], z: POT[1] }); H.glowing(pot.group);
-at(5.2, 8.5, K.cushion(C.teal)); at(6.9, 8.6, K.cushion(C.gold));
+at(5.6, 9.3, K.cushion(C.teal)); at(7.2, 9.2, K.cushion(C.gold));
 life.puffs({ at: [{ object: pot.group, offset: [0, 2.4, 0] }], perEmitter: 4, life: 3.6, rise: 0.4, size: [0.16, 0.34], colors: ['#f6eedc', '#efe4cc'], night: 1 });
 
 // -- the two on foot: from the dock along the path to the pot. They show when the jet ski is in
