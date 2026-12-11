@@ -425,7 +425,10 @@ const film = createFilm(H, { wide: WIDE, shots: SHOTS, open: openAll, close: clo
 window.__sets = () => Object.fromEntries(Object.entries(SETS).filter(([, hs]) => hs.length).map(([k, hs]) => [k, +(hs.reduce((t, h) => t + h.p, 0) / hs.length).toFixed(2)]));
 window.__film = () => ({ ...film.state, day: +day.t.toFixed(1), landed });
 H.start();
-mountShell({ close: () => film.leave() });
+// 下一幕: the ride ends now and the jet ski comes in to the dock; after that there is no next place
+const skip = () => { if (!film.opened || day.t >= RIDE) return; day.t = RIDE; film.cutTo(3); };
+mountShell({ close: () => film.leave(), skip });
+const skipBtn = document.querySelector('.pb-skip'); H.onStep(() => { if (skipBtn) skipBtn.hidden = !film.opened || day.t >= RIDE; });
 let press = null;
 H.renderer.domElement.addEventListener('pointerdown', (e) => { press = [e.clientX, e.clientY]; });
 addEventListener('pointerup', (e) => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 6) film.toggle(); press = null; });

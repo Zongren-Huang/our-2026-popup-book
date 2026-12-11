@@ -455,7 +455,10 @@ window.__sets = () => Object.fromEntries(Object.entries(SETS).filter(([, hs]) =>
 window.__film = () => ({ ...film.state, day: +day.t.toFixed(1) });
 window.__day = day;
 H.start();
-mountShell({ close: () => film.leave() });
+// 下一幕: the two leave for the next place now (串店 to 网吧, 网吧 to KTV); at the KTV there is no next place
+const skip = () => { if (!film.opened) return; if (day.t < LEAVE_BBQ) { day.t = LEAVE_BBQ + 0.6; film.cutTo(3); } else if (day.t < LEAVE_PC) { day.t = LEAVE_PC + 1.6; film.cutTo(6); } };
+mountShell({ close: () => film.leave(), skip });
+const skipBtn = document.querySelector('.pb-skip'); H.onStep(() => { if (skipBtn) skipBtn.hidden = !film.opened || day.t >= LEAVE_PC; });
 let press = null;
 H.renderer.domElement.addEventListener('pointerdown', (e) => { press = [e.clientX, e.clientY]; });
 addEventListener('pointerup', (e) => { if (press && Math.hypot(e.clientX - press[0], e.clientY - press[1]) < 6) film.toggle(); press = null; });
