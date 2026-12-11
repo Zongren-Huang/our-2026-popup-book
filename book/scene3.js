@@ -62,6 +62,8 @@ const arch = (w, h, r, n = 8) => { const p = [[-w / 2, 0], [w / 2, 0]];
   for (let i = 0; i <= n; i++) { const a = PI / 2 + (i / n) * PI / 2; p.push([-w / 2 + r + Math.cos(a) * r, h - r + Math.sin(a) * r]); }
   return p; };
 const rr = (g, x, y, w, h, r = 0.08) => D.rect(g, x, y, w, h, r);
+const RED = '#d8322c';
+const hrt = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 1.3 * s, y + 0.75 * s, x - 0.65 * s, y + 1.55 * s, x, y + 0.95 * s); g.bezierCurveTo(x + 0.65 * s, y + 1.55 * s, x + 1.3 * s, y + 0.75 * s, x, y); g.closePath(); g.fill(); };      // a heart in ONE cut and one colour; (x, y) is its point
 const GLOW = '#6a6a6a';
 const glowOn = (P, fn, k = GLOW) => P.glow((g) => { g.fillStyle = k; fn(g); });
 const withGlow = ([pts, paint], glow) => [pts, (P) => { paint(P); glowOn(P, glow); }];
@@ -368,12 +370,6 @@ const K = {
     g.fillStyle = ink(C.steelD); rr(g, -0.1, 0, 0.2, 4.8, 0.04); rr(g, -0.36, 0, 0.72, 0.22, 0.06); rr(g, -0.1, 4.6, 1.2, 0.16, 0.05);
     g.fillStyle = ink(C.pane); rr(g, 0.6, 4.3, 0.56, 0.3, 0.1);
   }, { w: 2.6, h: 4.9, name: 'streetLamp' }), (g) => rr(g, 0.6, 4.3, 0.56, 0.3, 0.1)),
-  // one paper heart on a wire, for the moment she says it
-  heart: () => withGlow(P2.drawnPiece((g, ink) => {
-    g.fillStyle = ink(C.cream); rr(g, -0.035, 0, 0.07, 5.3, 0);
-    g.fillStyle = ink(C.coral); D.ell(g, -0.32, 6.02, 0.4, 0.4); D.ell(g, 0.32, 6.02, 0.4, 0.4); D.poly(g, [[-0.7, 5.9], [0.7, 5.9], [0, 5.05]]);
-    g.fillStyle = ink('#f6b0a0', 'print'); D.ell(g, -0.36, 6.14, 0.13, 0.1);
-  }, { w: 1.7, h: 6.5, name: 'heart' }), (g) => { D.ell(g, -0.32, 6.02, 0.4, 0.4); D.ell(g, 0.32, 6.02, 0.4, 0.4); D.poly(g, [[-0.7, 5.9], [0.7, 5.9], [0, 5.05]]); }),
 };
 
 // pieces that move
@@ -381,10 +377,8 @@ K.cloud = (w = 5) => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#f6f1e6'); D.ell(g, 0, 0.6, w * 0.5, 0.55); D.ell(g, -w * 0.2, 1.0, w * 0.22, 0.6); D.ell(g, w * 0.14, 1.15, w * 0.26, 0.75);
   g.fillStyle = ink('#e6dfd0', 'print'); D.ell(g, 0, 0.42, w * 0.4, 0.22);
 }, { w: w * 1.1, h: 2.1, name: 'cloud' });
-K.miniHeart = (col) => withGlow(P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(col); D.ell(g, -0.26, 0.62, 0.33, 0.33); D.ell(g, 0.26, 0.62, 0.33, 0.33); D.poly(g, [[-0.57, 0.52], [0.57, 0.52], [0, -0.02]]);
-  g.fillStyle = ink('#f9c9bc', 'print'); D.ell(g, -0.3, 0.72, 0.1, 0.08);
-}, { w: 1.3, h: 1.0, name: 'miniHeart' }), (g) => { D.ell(g, -0.26, 0.62, 0.33, 0.33); D.ell(g, 0.26, 0.62, 0.33, 0.33); });
+K.miniHeart = (s = 0.8) => P2.drawnPiece((g, ink) => { g.fillStyle = ink(RED); hrt(g, 0, 0.02, s); }, { w: 1.3, h: 1.0, name: 'miniHeart' });      // no glow on it: the lamp light would turn the red to orange
+K.sweat = () => P2.drawnPiece((g, ink) => { g.fillStyle = ink('#8fc4dc'); g.beginPath(); g.moveTo(0, 0.62); g.bezierCurveTo(0.42, 0.2, 0.3, 0.02, 0, 0.02); g.bezierCurveTo(-0.3, 0.02, -0.42, 0.2, 0, 0.62); g.closePath(); g.fill(); }, { w: 0.8, h: 0.7, name: 'sweat' });      // a paper drop by his head: he is shy
 K.bubble = (text, tail = 1) => { const n = [...text].length, w = Math.max(1.5, 0.62 * n + 0.9), hw = w / 2;      // tail: +1 to the right (the speaker is on the right of it), -1 to the left
   return P2.drawnPiece((g, ink) => {
     g.fillStyle = ink(C.ink); rr(g, -hw - 0.07, 0.38, w + 0.14, 1.34, 0.42); D.poly(g, [[tail * hw * 0.42 - 0.3, 0.5], [tail * hw * 0.42 + 0.3, 0.5], [tail * (hw * 0.42 + 0.42), -0.05]]);
@@ -402,15 +396,18 @@ const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHe
 const mid = (a, b, y = 2.3) => () => { const p = a.pos(), q = b.pos(); return [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2]; };
 const filmRef = {};
 // George's own words: "i was very shy and she held my face and gave confession instead". He does NOT confess here: his question comes on the last page of the book.
-// ---- the words of the night in Tokyo: PLACEHOLDERS until George writes his own (who: 'c' 曲奇, 'g' 乔治; at: seconds of the night) ----
+// ---- the words of the night in Tokyo, as George told it (2026-12-11): she asks if he has anything to say; he stutters and has no words; she says it and asks him out.
+//      The wording is still George's to change (who: 'c' 曲奇, 'g' 乔治; at: seconds of the night) ----
 const LINES = [
-  { who: 'c', at: 8.5, life: 2.3, text: '乔治。' },
-  { who: 'g', at: 11.0, life: 2.0, text: '……' },
-  { who: 'c', at: 15.5, life: 3.6, text: '我喜欢你。' },
-  { who: 'g', at: 16.4, life: 1.5, text: '！' },
-  { who: 'g', at: 18.9, life: 2.3, text: '……' },
+  { who: 'c', at: 8.0, life: 3.2, text: '你有什么想说的吗？' },
+  { who: 'g', at: 11.7, life: 1.5, text: '啊……' },
+  { who: 'g', at: 13.4, life: 2.3, text: '我、我……' },
+  { who: 'g', at: 16.0, life: 2.4, text: '……' },
+  { who: 'c', at: 19.7, life: 3.0, text: '我喜欢你。' },
+  { who: 'g', at: 20.3, life: 1.4, text: '！' },
+  { who: 'c', at: 23.3, life: 3.4, text: '和我交往吧！' },
 ];
-const SHE_STEPS = 14.0, HE_JUMPS = 16.3, SHE_AGAIN = 21.8, CLOSE = 24.6;      // the small moves of the night, in its seconds
+const STUTTER = 11.7, SHY = 15.8, SHE_STEPS = 18.7, HE_JUMPS = 20.2, SHE_AGAIN = 22.8, CLOSE = 25.8;      // the small moves of the night, in its seconds
 
 // ---- 伊豆: the spring, the inn, Fuji ---------------------------------------------------------------------------------------
 SET = 'izu';
@@ -507,35 +504,43 @@ const wc = walker(H, c, { path: CP, faces: -1, once: true, delay: 1.3, speed: 3.
   stops: [{ i: 2, leave: () => day.t > LEAVE_IZU + 0.6, face: 1 }, { i: 8, leave: () => day.t > LEAVE_KAMA + 0.8, face: 1 }] });
 const arrived = () => wg.done && wc.done;
 
-// the night's pieces: the speech bubbles, one heart on a wire, small hearts
+// the night's pieces: the speech bubbles, the drop by his head, small red hearts
 const bubbles = LINES.map((l, i) => { const h = H.popup(...K.bubble(l.text, l.who === 'c' ? 1 : -1), { x: HERE[0], z: HERE[1] + 0.2, yaw: 0, order: 110 + i, res: 1.6 }); h.group.scale.setScalar(0.001); return h; });
-const heart = H.popup(...K.heart(), { x: MEET, z: HERE[1] - 0.7, order: 99 }); H.glowing(heart.group);
-const minis = [C.coral, '#f08a7a', C.verm, '#f6b0a0', C.coral].map((col, i) => { const h = H.popup(...K.miniHeart(col), { x: MEET, z: HERE[1] - 0.4, yaw: 0, order: 100 + i }); H.glowing(h.group); return h; });
+const minis = [0.8, 0.62, 0.74, 0.56, 0.68].map((sz, i) => H.popup(...K.miniHeart(sz), { x: MEET, z: HERE[1] - 0.4, yaw: 0, order: 100 + i }));
 const together = () => !!filmRef.film?.opened && arrived() && night.t > CLOSE;
 poppers(H, minis, { at: [MEET, HERE[1]], y: 4.4, rise: 2.6, every: 0.8, spread: 0.9, active: together });
 const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 const hopOf = (t, at, n = 2, len = 0.8, h = 0.16) => { const u = (t - at) / len; return u > 0 && u < 1 ? h * Math.abs(Math.sin(u * Math.PI * n)) : 0; };
+const sweat = H.popup(...K.sweat(), { x: HERE[0] + APART + 0.95, z: HERE[1] + 0.3, yaw: 0, order: 109 }); sweat.group.scale.setScalar(0.001);
+const gYaw = gS.group.rotation.y;
 const act = { sx: 0, gx: 0 };       // her first step to him and her second (0..1 each)
 let met = false, wasSide = false;
 H.onStep((t, dt) => {
   if (g.p < 0.05) day.t = 0; else if (g.p > 0.9 && (g.open || g.pending)) day.t += dt;
   const side = arrived(); cS.group.visible = gS.group.visible = side; g.group.visible = c.group.visible = !side;      // the night is told by the side views
   night.t = side && filmRef.film?.opened ? night.t + dt : 0;
-  if (side !== wasSide) { wasSide = side; for (const h of bubbles) H.fold(h, side, 0); }
-  const now = together(); if (now !== met) { met = now; H.fold(heart, now, 0); for (const h of minis) H.fold(h, true, 0); }
-  heart.group.visible = heart.p > 0.02;      // folded, its wire would lie across the rug
+  if (side !== wasSide) { wasSide = side; for (const h of bubbles) H.fold(h, side, 0); H.fold(sweat, side, 0); }
+  const now = together(); if (now !== met) { met = now; for (const h of minis) H.fold(h, true, 0); }
   if (filmRef.film?.opened) for (const [set, at] of [['kamakura', LEAVE_IZU - 2.5], ['tokyo', LEAVE_KAMA - 1]]) if (day.t > at && !UP[set]) { UP[set] = true; raise(set, 0, 1.4); }
   // the small moves: she steps to him, he jumps, she comes right up to him and leans in
   const n = night.t, a = 1 - Math.exp(-dt / 0.22);
   act.sx += ((n > SHE_STEPS ? 1 : 0) - act.sx) * a; act.gx += ((n > SHE_AGAIN ? 1 : 0) - act.gx) * a;
   const lean = ease((n - CLOSE) / 1.2), breathe = Math.sin(t * 1.9), y0 = 0.03;
+  const shy = ease((n - SHY) / 0.45) * (1 - ease((n - SHE_STEPS - 0.5) / 0.45));
   const cx = HERE[0] - APART + (APART - NEAR) * (act.sx + act.gx), gx = HERE[0] + APART;      // she is the one who comes to him, two times; he stays where he is
   const said = (who) => LINES.some((l) => l.who === who && n > l.at && n < l.at + 0.5);
   cS.group.position.x = cx; gS.group.position.x = gx;
   cS.group.position.y = y0 * (1 + breathe) + hopOf(n, SHE_STEPS) + hopOf(n, SHE_AGAIN) + (said('c') ? 0.07 : 0);
   gS.group.position.y = y0 * (1 - breathe) + hopOf(n, HE_JUMPS, 1, 0.45, 0.55) + (said('g') ? 0.07 : 0);
   cS.group.rotation.z = 0.012 * Math.sin(t * 1.3) - 0.07 * lean - 0.03 * hopOf(n, SHE_STEPS, 2, 0.8, 1) - 0.03 * hopOf(n, SHE_AGAIN, 2, 0.8, 1);
-  gS.group.rotation.z = 0.012 * Math.sin(t * 1.1 + 2) + 0.025 * lean - 0.09 * ease((n - HE_JUMPS) / 0.25) * (1 - ease((n - HE_JUMPS - 1.6) / 0.8));
+  gS.group.rotation.z = 0.012 * Math.sin(t * 1.1 + 2) + 0.025 * lean - 0.09 * ease((n - HE_JUMPS) / 0.25) * (1 - ease((n - HE_JUMPS - 1.6) / 0.8)) - 0.05 * shy;
+  // he is shy: he shakes as he stutters, then turns his face away from her with a drop by his head, and turns back when she steps to him
+  const shake = ease((n - STUTTER) / 0.3) * (1 - ease((n - SHE_STEPS) / 0.4));
+  gS.group.position.x = gx + 0.028 * shake * Math.sin(t * 41) + 0.35 * shy;
+  gS.group.rotation.y = gYaw + Math.PI * shy;
+  { const u = (n - STUTTER - 0.6) / (SHE_STEPS - STUTTER - 0.6), on = side && u > 0 && u < 1;
+    sweat.group.scale.setScalar(on ? Math.max(0.001, Math.min(1, u / 0.05, (1 - u) / 0.08)) : 0.001);
+    sweat.group.position.set(gx + 0.35 * shy + 0.95, 3.75 - 0.5 * ((u * 3) % 1), HERE[1] + 0.3); }
   // the bubbles: each pops over the one who speaks, bobs, and goes
   bubbles.forEach((h, i) => { const l = LINES[i], u = (n - l.at) / l.life;
     if (!side || u < 0 || u > 1) { h.group.scale.setScalar(0.001); return; }
@@ -556,10 +561,10 @@ const SHOTS = [
   { dur: 8, t: [4, 2.6, -11], az: 10, pitch: 23, dist: 40, band: 0.34, blur: 11, until: () => day.t > LEAVE_KAMA - 1 },              // along the rails: the tram, the torii, the Buddha
   { dur: 8, t: mid(wg, wc, 2.4), az: 4, pitch: 26, dist: 38, band: 0.36, blur: 11, until: arrived },                                // by the road with them, as the evening comes
   { dur: 5, t: [HERE[0] + 1.5, 3, -9], az: 3, pitch: 32, dist: 54, band: 0.42, blur: 10, cap: '东京 · 那天晚上', enter: () => { night.t = 0; } },   // 东京: the room in the city. The night starts here, each time round
-  { dur: 5, t: [HERE[0], 2.6, HERE[1]], az: -5, pitch: 16, dist: 25, band: 0.28, blur: 13, until: () => night.t > 13 },              // close: the two on the rug. She calls him
-  { dur: 5, t: [HERE[0], 3.7, HERE[1]], az: -2, pitch: 11, dist: 19, band: 0.22, blur: 14, until: () => night.t > 18 },            // the push in: she steps to him and says it
-  { dur: 2.5, t: hisFace, az: 7, pitch: 9, dist: 14.5, band: 0.2, blur: 14, until: () => night.t > 21.5 },                             // on him: he has no words
-  { dur: 3, t: [MEET, 3.9, HERE[1]], az: 3, pitch: 12, dist: 19.5, band: 0.22, blur: 14, until: () => night.t > 31 },             // the two: she comes right up to him; the hearts
+  { dur: 5, t: [HERE[0], 2.6, HERE[1]], az: -5, pitch: 16, dist: 25, band: 0.28, blur: 13, until: () => night.t > 13 },              // close: the two on the rug. She asks him
+  { dur: 3, t: hisFace, az: 7, pitch: 9, dist: 15.5, band: 0.2, blur: 14, until: () => night.t > 18.4 },                              // on him: he stutters, he has no words, he turns away
+  { dur: 3, t: [HERE[0], 3.7, HERE[1]], az: -2, pitch: 11, dist: 19.5, band: 0.22, blur: 14, until: () => night.t > 25.6 },          // the two: she steps to him, says it, and asks him out
+  { dur: 3, t: [MEET, 3.9, HERE[1]], az: 3, pitch: 12, dist: 19.5, band: 0.22, blur: 14, until: () => night.t > 33 },             // the two: she is right up to him; the hearts
   { dur: 7, t: [MEET, 3.6, HERE[1]], az: -8, pitch: 18, dist: 22, band: 0.26, blur: 13 },                                         // slowly back, with the hearts
   { dur: 7, t: [HERE[0] + 3, 5, -16], az: 8, pitch: 20, dist: 42, band: 0.36, blur: 11 },                                            // up the window to the tower
   { dur: 8, t: [HERE[0] + 2, 3, -10], az: -8, pitch: 38, dist: 58, band: 0.46, blur: 9 },                                            // crane up: the street, the taxis

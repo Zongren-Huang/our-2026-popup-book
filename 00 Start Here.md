@@ -70,7 +70,7 @@ updated: 2026-12-09
 | Life (smoke, moths), sound, density (95 cards, the skill asks for 100 to 250) | NOT DONE |
 | Kit check script `measure.py` | NOT RUN. Read its code first |
 | Captions | Placeholders. George writes them |
-| The words in the Tokyo bubbles (`LINES` in `scene3.js`) | Placeholders that Claude made up: 曲奇 乔治。/ 乔治 …… / 曲奇 我喜欢你。/ 乔治 ！/ 乔治 …… . George does NOT confess in this scene (his narrative: he was shy, she held his face and confessed instead; his question is the last page). George writes the real words |
+| The words in the Tokyo bubbles (`LINES` in `scene3.js`) | The beats are George's (2026-12-11): she asks "do you have anything to say?", he stutters and is speechless from shyness, she says "I like you, let's date, 和我交往吧". Now: 曲奇 你有什么想说的吗？/ 乔治 啊…… / 乔治 我、我…… / 乔治 …… / 曲奇 我喜欢你。/ 乔治 ！/ 曲奇 和我交往吧！. George does NOT confess here (his question is the last page). The exact wording is still his to change |
 | How to send the book as a link | NOT DECIDED |
 
 ## Log
@@ -168,3 +168,12 @@ updated: 2026-12-09
 | Fix | His answer line is gone. He stays where he is and has no words. She steps to him, says it, then comes right up to him and leans in; the hearts rise beside him (`MEET`) |
 | 下一幕 | George clicked to go to the next place and it did not work (a click folds the page; the places changed only by the clock). Page 3 now has a 下一幕 button over the caption, also the down arrow key: the two leave for the next place at once and the camera goes with them (`skip` in `mountShell`, `film.cutTo`). The button hides at the last place. Pages 1 and 2 have it too (George: "other scness doesn't have the next button"): 串店 to 网吧 to KTV; the ride to the dock and the cabin |
 | Checked | The next tab by mouse, page 2 to 3. 下一幕 on pages 1 and 2 through to the last place (the caption follows a few seconds late). 下一幕 two times: 伊豆 to 镰仓 to 东京. The new night: she is beside him, no answer bubble, hearts |
+
+### 2026-12-11, session 7, the night as George told it
+
+| What | Result |
+|---|---|
+| George's beats | "she first asks at the Tokyo scene, 'Do you have anything to say?' I stutter so I say, 'Ah, 我, 我, like me, me,' and I'm speechless because I'm just shy. You gotta show that I'm shy and then she pops up with, 'I like you, let's date, 和我交往吧'" |
+| The night now | She asks. He stutters (he shakes, a paper drop by his head), has no words and turns his face away from her (the side view turns over). She hops to him, says 我喜欢你, he jumps and turns back, she comes right up and says 和我交往吧！, then the hearts. Times: `STUTTER, SHY, SHE_STEPS, HE_JUMPS, SHE_AGAIN, CLOSE` |
+| Hearts | George: "The hearts are very ugly right now. Should be either gold or red. It can't be partial." Cause: each heart was two circles and a triangle in three paper layers, in mixed pinks, and at night only the top half glowed. Now every heart is one cut in one red (`hrt`, `RED`), with no glow (the lamp light turned red to orange). The heart on a wire is gone on pages 1 and 3: its pole stood between their faces |
+| Checked | Watched on page 3: the question, the stutter with the drop, the turn away with ……, 我喜欢你, 和我交往吧！, red hearts. Page 1: red hearts at the KTV, no pole. Not checked: the ！ bubble by eye |

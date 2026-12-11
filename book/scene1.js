@@ -63,6 +63,8 @@ const glowOn = (P, fn, k = GLOW) => P.glow((g) => { g.fillStyle = k; fn(g); });
 // a person: a laminated cutout of George's art on its own hinge (the art has its own cut line, so no printed rim)
 const person = (key, x, z, { flip = false, height = 4.4 } = {}) =>
   popup(null, null, { node: imageCard(FIG[key], { height, paper: H.paper, flipX: flip, back: 'mirror' }), x, z, height });
+const RED = '#d8322c';
+const hrt = (g, x, y, s) => { g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 1.3 * s, y + 0.75 * s, x - 0.65 * s, y + 1.55 * s, x, y + 0.95 * s); g.bezierCurveTo(x + 0.65 * s, y + 1.55 * s, x + 1.3 * s, y + 0.75 * s, x, y); g.closePath(); g.fill(); };      // a heart in ONE cut and one colour; (x, y) is its point
 const withGlow = ([pts, paint], glow) => [pts, (P) => { paint(P); glowOn(P, glow); }];
 
 // ---- the printed ground: evening paving, three floors, one path -----------------------------------------------------
@@ -277,11 +279,6 @@ const K = {
     g.fillStyle = ink(C.steelD); D.ell(g, 0, 0.95, 0.52, 0.52); D.ell(g, 0, 2.15, 0.34, 0.34);
     g.fillStyle = ink(C.steel); D.ell(g, 0, 0.95, 0.22, 0.22); D.ell(g, 0, 2.15, 0.14, 0.14);
   }, { w: 1.6, h: 3.0, name: 'speaker' }),
-  heart: () => P2.drawnPiece((g, ink) => {
-    g.fillStyle = ink('#c9a26b'); rr(g, -0.09, 0, 0.18, 4.3, 0.04);
-    g.fillStyle = ink(C.lantern); D.ell(g, -0.42, 4.75, 0.5, 0.5); D.ell(g, 0.42, 4.75, 0.5, 0.5); D.poly(g, [[-0.88, 4.55], [0.88, 4.55], [0, 3.6]]);
-    g.fillStyle = ink('#f08a78', 'print'); D.ell(g, -0.5, 4.9, 0.16, 0.14);
-  }, { w: 2.0, h: 5.4, name: 'heart' }),
   streetLamp: () => withGlow(P2.drawnPiece((g, ink) => {
     g.fillStyle = ink(C.ink); rr(g, -0.14, 0, 0.28, 6.2, 0.05); rr(g, -0.5, 0, 1.0, 0.3, 0.1); rr(g, -0.14, 5.9, 1.3, 0.24, 0.08);
     g.fillStyle = ink(C.pane); rr(g, 0.6, 5.2, 0.8, 0.75, 0.2);
@@ -342,10 +339,7 @@ for (const [x, z] of [[-13.6, 3.4], [0.4, 0.6], [5.6, 8.9], [19.6, -10.2], [-2.4
 popup(...K.scooter('#d9a03a'), { x: -3.6, z: 1.6 }); popup(...K.scooter(C.teal), { x: 4.4, z: 0.9 }); popup(...K.scooter('#c9483a'), { x: 20.4, z: -4.2 });
 
 // ---- one map, three places in a row along the street: 串店, 网吧, KTV. The two go from one to the next -------------------------
-K.miniHeart = (col) => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(col); D.ell(g, -0.26, 0.62, 0.33, 0.33); D.ell(g, 0.26, 0.62, 0.33, 0.33); D.poly(g, [[-0.57, 0.52], [0.57, 0.52], [0, -0.02]]);
-  g.fillStyle = ink('#f9c9bc', 'print'); D.ell(g, -0.3, 0.72, 0.1, 0.08);
-}, { w: 1.3, h: 1.0, name: 'miniHeart' });
+K.miniHeart = (s = 0.8) => P2.drawnPiece((g, ink) => { g.fillStyle = ink(RED); hrt(g, 0, 0.02, s); }, { w: 1.3, h: 1.0, name: 'miniHeart' });
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 11, wind: [0.6, 0.2] });
 const mid = (a, b, y = 2.3) => () => { const p = a.pos(), q = b.pos(); return [(p[0] + q[0]) / 2, y, (p[1] + q[1]) / 2]; };
 const filmRef = {};
@@ -410,15 +404,14 @@ const wc = walker(H, c, { path: [[-13, 1.0], [-9.5, -1.5], C1, [-5, -1], [2, -2.
   faces: -1, once: true, delay: 1.6, speed: 2.6, endFace: 1,
   stops: [{ i: 2, leave: () => day.t > LEAVE_BBQ + 0.5, face: 1 }, { i: 6, leave: () => day.t > LEAVE_PC, face: 1 }] });
 const arrived = () => wg.done && wc.done;
-const heart = H.popup(...K.heart(), { x: 29, z: -3.6, order: 99 });
-const minis = [C.lantern, '#f08a78', C.neon, '#f6b0a0', C.lantern].map((col, i) => H.popup(...K.miniHeart(col), { x: 29, z: -3.4, yaw: 0, order: 100 + i }));
+const minis = [0.8, 0.62, 0.74, 0.56, 0.68].map((sz, i) => H.popup(...K.miniHeart(sz), { x: 29, z: -3.4, yaw: 0, order: 100 + i }));
 let met = false;
 const together = () => !!filmRef.film?.opened && arrived();
 poppers(H, minis, { at: [29, -3.2], y: 4.6, rise: 2.6, every: 0.8, spread: 1.0, active: together });
 H.onStep((t, dt) => {
   if (g.p < 0.05) day.t = 0; else if (g.p > 0.9 && (g.open || g.pending)) day.t += dt;
   const side = arrived(); cS.group.visible = gS.group.visible = side; g.group.visible = c.group.visible = !side;      // the kiss is the side view
-  const now = together(); if (now !== met) { met = now; H.fold(heart, now, 0); for (const h of minis) H.fold(h, true, 0); }
+  const now = together(); if (now !== met) { met = now; for (const h of minis) H.fold(h, true, 0); }
   if (filmRef.film?.opened) for (const [set, at] of [['pc', LEAVE_BBQ - 2.5], ['ktv', LEAVE_PC - 2.5]]) if (day.t > at && !UP[set]) { UP[set] = true; raise(set, 0, 1.0); }
 });
 
