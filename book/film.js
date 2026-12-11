@@ -7,7 +7,8 @@
 //          t = [x, y, z] the point it looks at, or a function that returns one (a shot that follows somebody);
 //          az = degrees round that point (0 = from the reader's side), pitch = degrees down, dist = how far,
 //          band / blur = the lens (a narrow band and a strong blur read as small and close)
-//          until = a function: the shot stays (and still follows) until it returns true; cap = the caption while this shot is on
+//          until = a function: the shot stays (and still follows) until it returns true; cap = the caption while this shot is on;
+//          enter = a function called each time the camera turns to this shot (a scene that starts again each time round)
 //   loopFrom  after the last shot the loop goes on from this shot (the shots before it tell the way there, one time)
 //   open / close  raise and fold the cards
 // The camera never holds: it chases the shot's view through a soft filter and drifts a little on top.
@@ -28,10 +29,10 @@ export function createFilm(H, { wide, shots, open, close, tableHold = 1.5, dive 
     if (KEY != null) { k = KEY < 0 ? 0 : 1; if (KEY >= 0) cap(KEY % shots.length); return view(KEY < 0 ? wide : shots[KEY % shots.length]); }
     const u = time - t0;
     if (phase === 'table') { k = 0; if (u >= tableHold) { phase = 'dive'; t0 = time; opened = true; open(); } return view(wide); }
-    if (phase === 'dive') { const e = smooth(u / dive); k = e; cap(0); if (u >= dive) { phase = 'in'; t0 = time; shot = 1 % shots.length; from = view(shots[0]); } return mix(view(wide), view(shots[0]), e); }
+    if (phase === 'dive') { const e = smooth(u / dive); k = e; cap(0); if (u >= dive) { phase = 'in'; t0 = time; shot = 1 % shots.length; from = view(shots[0]); shots[shot].enter?.(); } return mix(view(wide), view(shots[0]), e); }
     if (phase === 'in') { const s = shots[shot]; k = 1;
       if (u > s.dur * 0.5) cap(shot);
-      if (u >= s.dur && (!s.until || s.until())) { from = view(s); shot = next(shot); t0 = time; return from; }
+      if (u >= s.dur && (!s.until || s.until())) { from = view(s); shot = next(shot); t0 = time; shots[shot].enter?.(); return from; }
       return mix(from, view(s), Math.min(1, u / s.dur)); }
     const e = smooth(u / rise); k = kFrom * (1 - e); return mix(from, view(wide), e);          // 'out': up to the table again
   };

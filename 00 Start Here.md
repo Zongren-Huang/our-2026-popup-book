@@ -21,6 +21,7 @@ updated: 2026-12-09
 | Session 3 | Three pages: scene 3 (Japan) added. George's decision: the gift is BOTH the clickable book and a video; the clickable book comes first |
 | Session 4 | George: one scene shows one setting, and things move all the time. The reference was studied again. The book is now 8 pages, one place for each page, with a moving camera |
 | Session 5 | George: the places of one day belong on one connected map in one well; the camera travels between them. A new well opens only for a new outing. The book is now 5 pages |
+| Session 7 | George: Japan is one well. The night in Tokyo is a scene: the camera pushes in, the two make small moves, speech bubbles. The book is now 3 pages |
 | What is open | See "Open points" |
 
 ## Files
@@ -29,10 +30,10 @@ updated: 2026-12-09
 |---|---|
 | `Director Plan - Questions for George.md` | George's answers: the events, peaks, looks, gift date |
 | `Reference Study - Camera and Elements.md` | What the reference video does with the camera and its elements, and the 7 rules that we took from it |
-| `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2, to `?p=5`) |
+| `book/index.html` | Opens the page named in the address (`/book/` = page 1, `/book/?p=2` = page 2, to `?p=3`) |
 | `book/scene1.js` | 5月1日, page 1. One map: 串店, 网吧 and KTV in a row on one street. The two walk from one to the next and the camera goes with them |
 | `book/scene2.js` | Lake Geneva, page 2. One map: the two ride the jet ski, come in to the dock and walk to the cabin |
-| `book/scene3.js` | Japan. It builds one place: 伊豆 (page 3), 镰仓 (page 4) or 东京 (page 5). Three wells: three days in three cities |
+| `book/scene3.js` | Japan, page 3. One map: 伊豆, 镰仓 and 东京 from left to right, a hill between each two. The two walk from one to the next; then the night scene in the room (`LINES`: the words in the bubbles) |
 | `book/shell.js` | The list of pages (`PAGES`: file, place, caption), the paper table with the well, the red route and the tag, the two page tabs (also the arrow keys) |
 | `book/film.js` | The camera (table, dive, a loop of shots, rise) and the movers: `walker`, `runner`, `drifter`, `poppers`, `blinker` |
 | `book/figures.js` | Cuts the figures out of the sheet. All 8 views. Every scene imports it |
@@ -60,7 +61,7 @@ updated: 2026-12-09
 | Page turn | Now: the camera rises to a paper table, the table slides along a red route, the next page loads. The next well shows only the ground colour of its page, not its scene |
 | Poses | The sheet has 8 standing views. The two walk (hop), turn and stand. NOT POSSIBLE with this art: sit, hold hands, ride with bent legs, "she held my face" |
 | Shots | All camera numbers are first values. George has not seen them. Debug: `?p=N&key=K` holds shot K, `key=-1` holds the table |
-| Scene 3, Japan | BUILT, first pass. George has not seen it. Guesses: the inn, the outdoor pool, Fuji, the tram, the Buddha and torii, the shop, the room's look, the city outside |
+| Scene 3, Japan | BUILT, one map (session 7). George has not seen it. Guesses: the inn, the outdoor pool, Fuji, the tram, the Buddha and torii, the shop, the room's look, the city outside |
 | Scenes 4 and later (Shanghai and 成都, the hard moment, LA, birthdays, Orlando, Thanksgiving, Christmas, the last question) | NOT DONE |
 | The video | NOT STARTED, by George's order ("just make the clicking thing first"). Playwright and ffmpeg are installed on his PC for the kit's `capture.py`; it has not been run |
 | Photo of 友情客串 | UNKNOWN. The shop front in scene 1 is generic |
@@ -69,6 +70,7 @@ updated: 2026-12-09
 | Life (smoke, moths), sound, density (95 cards, the skill asks for 100 to 250) | NOT DONE |
 | Kit check script `measure.py` | NOT RUN. Read its code first |
 | Captions | Placeholders. George writes them |
+| The words in the Tokyo bubbles (`LINES` in `scene3.js`) | Placeholders that Claude made up: 乔治。/ 嗯？/ 我喜欢你。/ ！/ …… / 我也喜欢你。 George writes the real ones |
 | How to send the book as a link | NOT DECIDED |
 
 ## Log
@@ -144,3 +146,16 @@ updated: 2026-12-09
 | Checked | Page 2: the ride at 14 s (both directions), the arrival at the dock, the two at the pot, dusk. Click to fold and click to open on pages 1 and 2: all sets fold to 0, the story starts again from the first shot. Page 1: the walk from 串店 to 网吧 and from 网吧 to KTV (two places are in the frame while the two walk between them). Pages 4 and 5 load and play; right arrow key 4 to 5 |
 | NOT CHECKED | The tabs by mouse; the speed on 曲奇's laptop |
 | Open with George | Japan: three wells or one map. Extra poses (sitting, she holds his face). The third peak, the captions |
+
+### 2026-12-11, session 7
+
+| What | Result |
+|---|---|
+| George's decision | "japan should be one cricle". He also asked for the night in Tokyo as a scene: camera movement, zoom in, small moves of the two, speech bubbles |
+| Japan (page 3) | One map, 168 wide: 伊豆 on the left, 镰仓 in the middle, 东京 on the right. A hill card stands over each end of the rail line; the tram runs between them. The two stand at the spring, walk by the shore to the table, then walk the road to the hotel. 镰仓 and 东京 rise as they come. Dusk comes on the road. The book is now 3 pages |
+| The night scene | Starts each time the camera turns to the room (`enter` on the shot sets `night.t = 0`). She calls him, steps to him and says it; he jumps, has no words, steps to her and answers; they lean to each other; one heart on a wire and small hearts. 6 paper speech bubbles pop over the one who speaks (`K.bubble`). The camera: the room in the city, the rug, a push in, his face, the two, slowly back, the window, a crane up; then it loops from the room |
+| `film.js` | A shot can have `enter`: a function called each time the camera turns to it |
+| Checked | Watched: 伊豆, the walk by the shore, 镰仓 with the tram, the road at dusk, the room rising, the bubbles (readable, over the speaker, inside the frame), the lean, the hearts, the loop back to the room (the night starts again), click to fold and click to open (the story starts again at 伊豆). No page errors seen |
+| Fixed on the way | The folded heart's wire lay across the rug (now hidden until it rises). The close shots cut the bubbles off (camera raised and moved back). The two heads overlapped at the end (they now stand further apart) |
+| NOT CHECKED | The page turn 2 to 3 after this change; the table view of the wide map; the tabs by mouse; the speed on 曲奇's laptop (this page has the most cards) |
+| Open with George | The real words for the bubbles. Extra poses (sitting, she holds his face). The third peak, the captions |

@@ -6,9 +6,7 @@
 export const PAGES = [
   { n: 1, file: './scene1.js', place: 'day', date: '5月1日', title: '串店 · 网吧 · KTV', ground: '#cfc3b6', tint: '#8f86a6' },
   { n: 2, file: './scene2.js', place: 'lake', date: 'Lake Geneva', title: '湖上 · 小木屋', ground: '#d3d2ae', tint: '#e3c9a0' },
-  { n: 3, file: './scene3.js', place: 'izu', date: '日本 · 伊豆', title: '温泉', ground: '#ddd6b6', tint: '#e6cf9f' },
-  { n: 4, file: './scene3.js', place: 'kamakura', date: '日本 · 镰仓', title: '啤酒和海鲜丼', ground: '#ddd6b6', tint: '#e6cf9f' },
-  { n: 5, file: './scene3.js', place: 'tokyo', date: '日本 · 东京', title: '那天晚上', ground: '#ddd6b6', tint: '#7f8ab0' },
+  { n: 3, file: './scene3.js', place: 'japan', date: '日本', title: '伊豆 · 镰仓 · 东京', ground: '#ddd6b6', tint: '#e6cf9f' },
 ];
 export const pageNumber = () => { const n = Number(new URLSearchParams(location.search).get('p')) || 1; return PAGES.some((p) => p.n === n) ? n : 1; };
 export const PAGE = PAGES.find((p) => p.n === pageNumber());
