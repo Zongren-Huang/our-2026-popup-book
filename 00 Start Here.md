@@ -134,3 +134,13 @@ updated: 2026-12-09
 | Japan (pages 3 to 5) | Not changed: three wells. George has not said if the trip is one map |
 | `film.js` | A shot can wait (`until`) and name the caption (`cap`). `loopFrom`: the loop after the story. `walker` has `stops` (it waits at a point of its path until a condition) |
 | Checked | Page 1 watched at 11 s, 31 s, 37 s and 63 s of the story: each place alone in the frame, the caption follows. Page 2 watched at 38 s and 47 s. Right arrow key 2 to 3. NOT CHECKED: click to fold and the story after it, pages 4 and 5 after this change (their code is the same), the speed on 曲奇's laptop |
+
+### 2026-12-11, session 6
+
+| What | Result |
+|---|---|
+| Jet ski | It showed its brown back when it turned around. It is now printed on both faces (`H.printed(..., { cross: true })` as the card's `materials`) |
+| Cabin dinner | George stood behind the pot. The two now stand one at each end of the table, both in front of it; the two cushions moved to the middle |
+| Checked | Page 2: the ride at 14 s (both directions), the arrival at the dock, the two at the pot, dusk. Click to fold and click to open on pages 1 and 2: all sets fold to 0, the story starts again from the first shot. Page 1: the walk from 串店 to 网吧 and from 网吧 to KTV (two places are in the frame while the two walk between them). Pages 4 and 5 load and play; right arrow key 4 to 5 |
+| NOT CHECKED | The tabs by mouse; the speed on 曲奇's laptop |
+| Open with George | Japan: three wells or one map. Extra poses (sitting, she holds his face). The third peak, the captions |

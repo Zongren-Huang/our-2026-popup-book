@@ -346,7 +346,7 @@ const RIDE = 28, PARK = [-9.6, -8.6];
 // -- the lake: the two of them on one jet ski: he drives, she sits behind. It rides a slow loop, then comes in beside the dock
 const LOOP = [-21, -11.5, 6.5, 2.6];                 // centre x, z; half width, half depth
 const parts = [[person('georgeSide', JET[0] - 0.35, JET[1] - 0.3, { height: 3.9 }), -0.35, -0.3], [person('cookieSide', JET[0] + 1.05, JET[1] - 0.25, { height: 3.9 }), 1.05, -0.25],
-  [popup(...K.jetski(C.coral), { x: JET[0], z: JET[1] + 0.25, yaw: 0, order: -99 }), 0, 0.25]].map(([h, ox, oz]) => ({ h, ox, oz, y0: h.group.position.y, yaw0: h.group.rotation.y }));
+  [(([pts, paint]) => popup(pts, paint, { x: JET[0], z: JET[1] + 0.25, yaw: 0, order: -99, materials: H.printed(pts, paint, { cross: true }) }))(K.jetski(C.coral)), 0, 0.25]].map(([h, ox, oz]) => ({ h, ox, oz, y0: h.group.position.y, yaw0: h.group.rotation.y }));   // the jet ski is printed on both faces: it turns around
 let jx = LOOP[0] + LOOP[2], jz = LOOP[1], turn = 0, landed = false;
 const place = (t) => { const f = Math.cos(turn);
   for (const { h, ox, oz, y0, yaw0 } of parts) { h.group.position.set(jx + ox * f, y0 + 0.05 * Math.sin(t * 3.1), jz + oz); h.group.rotation.y = yaw0 + turn; h.group.rotation.z = 0.03 * Math.sin(t * 2.3); } };
@@ -355,7 +355,7 @@ const jet = { pos: () => [jx, jz] };
 
 // -- the cabin
 SET = 'cabin';
-const G = room(3.9, 5.4), Cq = room(8.1, 5.9), POT = room(6.0, 6.5);
+const Cq = room(8.1, 5.9), POT = room(6.0, 6.5), G = [2 * POT[0] - Cq[0], Cq[1]];      // one at each end of the table, both in front of it
 const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...kind, { x, z, ...o }); };
 { const c1 = room(W1 / 2, 0), c2 = room(0, W2 / 2);
   H.glowing(popup(...K.wallA(), { x: c1[0], z: c1[1], yaw: Y1 }).group);
@@ -366,7 +366,7 @@ const at = (a, b, kind, o = {}) => { const [x, z] = room(a, b); return popup(...
 SET = 'dinner';
 { const h = at(2.6, 1.7, K.tv()); H.glowing(h.group); blinker(H, h.group, { period: 1.7, lo: 0.55, hi: 1.4 }); const [x, z] = room(2.6, 1.7); H.lamp(x, 2.6, z + 0.8, 0.6, 6); }   // the film flickers
 const pot = popup(...K.hotpot(), { x: POT[0], z: POT[1] }); H.glowing(pot.group);
-at(4.4, 8.3, K.cushion(C.teal)); at(7.6, 8.5, K.cushion(C.gold));
+at(5.2, 8.5, K.cushion(C.teal)); at(6.9, 8.6, K.cushion(C.gold));
 life.puffs({ at: [{ object: pot.group, offset: [0, 2.4, 0] }], perEmitter: 4, life: 3.6, rise: 0.4, size: [0.16, 0.34], colors: ['#f6eedc', '#efe4cc'], night: 1 });
 
 // -- the two on foot: from the dock along the path to the pot. They show when the jet ski is in
